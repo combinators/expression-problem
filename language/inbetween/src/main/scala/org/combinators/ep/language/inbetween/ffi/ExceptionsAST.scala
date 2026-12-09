@@ -1,18 +1,39 @@
 package org.combinators.ep.language.inbetween.ffi    /*DI:LI:AI*/
 
-// need to change to   trait RaiseOp extends any.Statement instead.
-// add final types, like with arrays/maps
+import org.combinators.ep.language.inbetween.any.AnyAST
 
-trait ExceptionsAST extends OperatorExpressionOpsAST  {
+trait ExceptionsAST extends AnyAST {
   object exceptionsOps {
-    trait RaiseOp extends operatorExpressions.Operator
+    trait FinalTypes {
+      type Raise <: exceptionsOps.Raise
+      type Exception <: exceptionsOps.Exception
+    }
+
+    trait Raise extends any.Statement {
+      def getSelfRaise: exceptionsOpsFinalTypes.Raise
+      def exception: Exception
+
+      def copy(exception: Exception = exception): Raise =
+        exceptionsOpsFactory.raise(exception)
+    }
+
+    trait Exception extends any.Expression {
+      def getSelfException: exceptionsOpsFinalTypes.Exception
+      def cause: any.Expression
+
+      def copy(cause: any.Expression = cause): Exception =
+        exceptionsOpsFactory.exception(cause)
+    }
 
     trait Factory {
-      def raiseOp(): RaiseOp
+      def raise(exception: Exception): Raise
+      def exception(cause: any.Expression): Exception
 
-      def raiseOp(exp: any.Expression): operatorExpressions.UnaryExpression =
-        operatorExpressionsFactory.unaryExpression(raiseOp(), exp)
+      implicit def convert(other: Raise): exceptionsOpsFinalTypes.Raise = other.getSelfRaise
+      implicit def convert(other: Exception): exceptionsOpsFinalTypes.Exception = other.getSelfException
     }
   }
+
+  val exceptionsOpsFinalTypes: exceptionsOps.FinalTypes
   val exceptionsOpsFactory: exceptionsOps.Factory
 }

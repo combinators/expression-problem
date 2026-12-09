@@ -6,12 +6,14 @@ import org.combinators.cogen.paradigm.{Apply, IfThenElse, Reify, control}
 import org.combinators.cogen.{Command, Understands}
 import org.combinators.ep.language.inbetween.any.AnyParadigm
 
-trait Functional[AST <: FunctionalControlAST, B](val _base: AnyParadigm.WithAST[AST] & B) {
+trait Functional {
+  val _base: AnyParadigm { val ast: FunctionalControlAST }
   trait FunctionalInMethods extends control.Functional[_base.ast.any.Method] {
     override val base: _base.type = _base
 
     import base.ast.{any, factory, functionalControlFactory}
 
+    // must be any.Method since if..the..else cannot be top-level and only can appear within Method
     type Ctxt = any.Method
     override type PatternContext = base.ast.funcontrol.PatternContext
 
@@ -76,11 +78,14 @@ trait Functional[AST <: FunctionalControlAST, B](val _base: AnyParadigm.WithAST[
           (context.copy(context.variables :+ command.name), functionalControlFactory.patternVariable(command.name))
         }
       }
-      implicit def canReifyInPattern[T]: Understands[PatternContext, Reify[T, any.Expression]] = new Understands[PatternContext, Reify[T, any.Expression]] {
-        def perform(context: PatternContext, command: Reify[T, any.Expression]): (PatternContext, any.Expression) = {
-          (context, context.reify(command.tpe, command.value))
+      implicit def canReifyInPattern[T]: Understands[PatternContext, Reify[T, any.Expression]] =
+        new Understands[PatternContext, Reify[T, any.Expression]] {
+          def perform(context: PatternContext, command: Reify[T, any.Expression]): (PatternContext, any.Expression) = {
+            //(context, context.reify(command.tpe, command.value))
+            ???  // HEINEMAN FIX
+            //Command.runGenerator(context.resolver.reificationInMethod(InstanceRep(command.tpe)(command.value)), context)
+          }
         }
-      }
 
       implicit val canApplyConstructorPattern: Understands[PatternContext, Apply[ConstructorPattern[any.Type, any.Name], Generator[PatternContext, any.Expression], any.Expression]] = new Understands[PatternContext, Apply[ConstructorPattern[any.Type, any.Name], Generator[PatternContext, any.Expression], any.Expression]] {
         override def perform(context: PatternContext, command: Apply[ConstructorPattern[any.Type, any.Name], Generator[PatternContext, any.Expression], any.Expression]): (PatternContext, any.Expression) = {
@@ -98,7 +103,10 @@ trait Functional[AST <: FunctionalControlAST, B](val _base: AnyParadigm.WithAST[
 }
 
 object Functional {
-  type WithBase[AST <: FunctionalControlAST, B <: AnyParadigm.WithAST[AST]] = Functional[AST, B] {}
+  type WithBase[B <: AnyParadigm] = Functional { val _base: B }
 
-  def apply[AST <: FunctionalControlAST, B <: AnyParadigm.WithAST[AST]](_base: B): WithBase[AST, B] = new Functional[AST, B](_base) {}
+  def apply[AST <: FunctionalControlAST, B <: AnyParadigm.WithAST[AST]](base: B): WithBase[base.type] = {
+    class FC(override val _base: base.type = base) extends Functional {}
+    new FC()
+  }
 }

@@ -4,7 +4,7 @@ package org.combinators.ep.builder.scala    /*DD:LD:AD*/
  * To generate a single approach for a single stage in an Extension Graph, see [[DirectToDiskMain]]
  * which you can either modify directly in the editor and execute, or from the command line, type:
  *
- *   ```sbt "language-newScala/runMain org.combinators.ep.language.scala.codegen.DirectToDiskMain APPROACH EIP"```
+ *   ```sbt "builder/runMain org.combinators.ep.builder.scala.codegen.DirectToDiskMain APPROACH EIP"```
  *
  * APPROACH is one of: functional, graphviz, oo, visitor, visitorSideEffect, extensibleVisitor
  *                     interpreter, coco, trivially, algebra
@@ -18,19 +18,19 @@ package org.combinators.ep.builder.scala    /*DD:LD:AD*/
  *
  * To generate all evolution stages for a single approach, see [[GenerateAllForOneApproach]]
  *
- *   ```sbt "language-newScala/runMain org.combinators.ep.language.scala.codegen.GenerateAllForOneApproach APPROACH"```
+ *   ```sbt "builder/runMain org.combinators.ep.builder.scala.codegen.GenerateAllForOneApproach APPROACH"```
  *
  * If you omit the APPROACH argument, then "oo" is the default.
  *
  * To generate all evolution stages for all systems and approaches, see [[GenerateAll]]
  *
- *   ```sbt "language-newScala/runMain org.combinators.ep.language.scala.codegen.GenerateAll"```
+ *   ```sbt "builder/runMain org.combinators.ep.builder.scala.codegen.GenerateAll"```
  *
  * This will generate directories in target/ with names starting with "ep-scala"
  *
  * 4. To generate a quick validation for the latest stage in each system, see [[QuickValidation]]
  *
- *   ```sbt "language-newScala/runMain org.combinators.ep.language.scala.codegen.QuickValidation"```
+ *   ```sbt "builder/runMain org.combinators.ep.builder.scala.codegen.QuickValidation"```
  *
  *   This one is suitable to compile and confirm no errors as part of a CI/CD.
  */
@@ -53,10 +53,10 @@ import org.combinators.ep.domain.math.systemX.{X1, X2, X2X3, X3, X4}
 import org.combinators.ep.generator.ApproachImplementationProvider.WithParadigm
 import org.combinators.ep.generator.{ApproachImplementationProvider, EvolutionImplementationProvider, TestImplementationProvider}
 import org.combinators.ep.language.scala.codegen.{CodeGenerator, FullAST}
-import org.combinators.ep.builder.inbetween.paradigm.ffi.Trees
 import org.combinators.ep.language.scala.ast.{FinalBaseAST, FinalNameProviderAST}
 import org.combinators.ep.language.scala.ast.ffi.*
 import org.combinators.ep.builder.scala.paradigm.ffi.*
+import org.combinators.ep.domain.shape.{S0, S1, S2, eips => shapeEips}
 
 import java.nio.file.{Path, Paths}
 
@@ -74,23 +74,30 @@ class Main(choice:String, select:String) {
     with FinalEqualsAST
     with FinalExceptionsAST
     with FinalListsAST
-    with FinalMapsAST 
+    with FinalMapsAST
     with FinalOperatorExpressionsAST
     with FinalRealArithmeticOpsAST
     with FinalStringAST
-    with FinalTreesAST {
+    with FinalTreesAST
+    with FinalUnitAST {
     val reificationExtensions = List(scalaTreesOps.treeReificationExtensions)
   }
   val generator: CodeGenerator[ast.type] = CodeGenerator(M0.getModel.base.name.toLowerCase, ast, ast.scalaTreesOps.treePrefixExcludes)
 
-  val treesInMethod =
-    Trees[ast.type, generator.paradigm.type, ast.any.Method](generator.paradigm)(ast.scalaTreesOps.treeLibrary, (tpe, lookup) => {
-      for {
-        _ <- generator.paradigm.projectCapabilities.addTypeLookupForMethods(tpe, Command.lift(lookup))
-        _ <- generator.ooParadigm.projectCapabilities.addTypeLookupForClasses(tpe, Command.lift(lookup))
-        _ <- generator.ooParadigm.projectCapabilities.addTypeLookupForConstructors(tpe, Command.lift(lookup))
-      } yield ()
-    })
+//  val treesInMethod: Trees.WithBase[generator.paradigm.type, generator.paradigm.MethodBodyContext] =
+//    Trees[ast.type, generator.paradigm.type, ast.any.Method](generator.paradigm)(ast.scalaTreesOps.treeLibrary, (tpe, lookup) => {
+//        for {
+//          _ <- generator.paradigm.projectCapabilities.addTypeLookupForMethods(tpe, Command.lift(lookup))
+//          _ <- generator.ooParadigm.projectCapabilities.addTypeLookupForClasses(tpe, Command.lift(lookup))
+//          _ <- generator.ooParadigm.projectCapabilities.addTypeLookupForConstructors(tpe, Command.lift(lookup))
+//        } yield ()
+//      }
+//    )
+  
+    val trees =
+      Trees[ast.type, generator.paradigm.type](generator.paradigm, generator.ooParadigm,
+        generator.methodRegistry, generator.constructorRegistry, generator.classRegistry)
+
   val functionalApproach: WithParadigm[generator.paradigm.type] = org.combinators.ep.approach.functional.Traditional[generator.syntax.type, generator.paradigm.type](generator.paradigm)(generator.nameProvider, generator.functional, generator.functionalControl.functionalControlInMethods)
 
   val ooApproach: WithParadigm[generator.paradigm.type] = Traditional[generator.syntax.type, generator.paradigm.type](generator.paradigm)(generator.nameProvider, generator.ooParadigm)
@@ -193,6 +200,9 @@ class Main(choice:String, select:String) {
     case "D1D2" => Seq(M0, M1, D1, D2, D1D2)
     case "D3" => Seq(M0, M1, D1, D2, D1D2, D3)
 
+    case "S0" => Seq(S0)
+    case "S1" => Seq(S0, S1)
+    case "S2" => Seq(S0, S1, S2)
     case _ => ???
   }
 
@@ -212,7 +222,7 @@ class Main(choice:String, select:String) {
       eips.M4.functional[approach.paradigm.type,ApproachImplementationProvider.WithParadigm](approach.paradigm)(m3_eip)(
         generator.functionalControl.functionalControlInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.strings.stringsInMethods,
         generator.lists.listsInMethods,
         generator.equality.equalsInMethods)
@@ -220,16 +230,16 @@ class Main(choice:String, select:String) {
       eips.M4.imperative[approach.paradigm.type,ApproachImplementationProvider.WithParadigm](approach.paradigm)(m3_eip)(
         generator.imperative.imperativeInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.strings.stringsInMethods,
         generator.lists.listsInMethods,
         generator.equality.equalsInMethods)
     }
 
   val m5_eip: EvolutionImplementationProvider[ApproachImplementationProvider.WithParadigm[approach.paradigm.type]] =
-    eips.M5(approach.paradigm)(m4_eip)(generator.ints.arithmeticInMethods, treesInMethod)
+    eips.M5(approach.paradigm)(m4_eip)(generator.ints.arithmeticInMethods, trees.treesInMethods)
   val m6_eip: EvolutionImplementationProvider[ApproachImplementationProvider.WithParadigm[approach.paradigm.type]] =
-    eips.M6(approach.paradigm)(m5_eip)(generator.equality.equalsInMethods, generator.booleans.booleansInMethodsInMethods)
+    eips.M6(approach.paradigm)(m5_eip)(generator.equality.equalsInMethods, generator.booleans.booleansInMethods)
   val m7_eip: EvolutionImplementationProvider[ApproachImplementationProvider.WithParadigm[approach.paradigm.type]] =
     if (choice == "functional") {
       eips.M7funct(approach.paradigm)(m6_eip)(
@@ -271,14 +281,14 @@ class Main(choice:String, select:String) {
       eips.M7I2.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(m7_eip, i2_eip)(
         generator.functionalControl.functionalControlInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.equality.equalsInMethods
       )
     } else {
       eips.M7I2.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(m7_eip, i2_eip)(
         generator.imperative.imperativeInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.equality.equalsInMethods
       )
     }
@@ -287,14 +297,14 @@ class Main(choice:String, select:String) {
       eips.M8.functional[approach.paradigm.type,ApproachImplementationProvider.WithParadigm](approach.paradigm)(m7i2_eip)(
         generator.functionalControl.functionalControlInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.equality.equalsInMethods,
         generator.strings.stringsInMethods)
     } else {
       eips.M8.imperative[approach.paradigm.type,ApproachImplementationProvider.WithParadigm](approach.paradigm)(m7i2_eip)(
         generator.imperative.imperativeInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.equality.equalsInMethods,
         generator.strings.stringsInMethods)
     }
@@ -356,15 +366,15 @@ class Main(choice:String, select:String) {
         generator.imperative.imperativeInMethods)
     }
   val j2_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
-    eips.systemJ.J2(approach.paradigm)(j1_eip)(generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethodsInMethods, generator.equality.equalsInMethods)
+    eips.systemJ.J2(approach.paradigm)(j1_eip)(generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethods, generator.equality.equalsInMethods)
   val j3_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
-    eips.systemJ.J3(approach.paradigm)(j2_eip)(generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethodsInMethods, generator.strings.stringsInMethods)
+    eips.systemJ.J3(approach.paradigm)(j2_eip)(generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethods, generator.strings.stringsInMethods)
   val k1_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
-      eips.systemK.K1(approach.paradigm)(j2_eip)(generator.doubles.arithmeticInMethods, generator.realDoubles.realArithmeticInMethods, generator.booleans.booleansInMethodsInMethods, generator.strings.stringsInMethods)
+      eips.systemK.K1(approach.paradigm)(j2_eip)(generator.doubles.arithmeticInMethods, generator.realDoubles.realArithmeticInMethods, generator.booleans.booleansInMethods, generator.strings.stringsInMethods)
   val j4_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
-    eips.systemJ.J4(approach.paradigm)(j3_eip)(generator.ints.arithmeticInMethods, treesInMethod)
+    eips.systemJ.J4(approach.paradigm)(j3_eip)(generator.ints.arithmeticInMethods, trees.treesInMethods)
   val j5_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
-    eips.systemJ.J5(approach.paradigm)(j4_eip)(generator.equality.equalsInMethods, generator.booleans.booleansInMethodsInMethods)
+    eips.systemJ.J5(approach.paradigm)(j4_eip)(generator.equality.equalsInMethods, generator.booleans.booleansInMethods)
   val j6_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
     if (choice == "functional") {
       eips.systemJ.J6funct(approach.paradigm)(j5_eip)(
@@ -385,10 +395,10 @@ class Main(choice:String, select:String) {
   val k2_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
     if (choice == "functional") {
       eips.systemK.K2.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(k1_eip)(
-        generator.functionalControl.functionalControlInMethods, generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethodsInMethods, generator.strings.stringsInMethods, generator.lists.listsInMethods, generator.equality.equalsInMethods)
+        generator.functionalControl.functionalControlInMethods, generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethods, generator.strings.stringsInMethods, generator.lists.listsInMethods, generator.equality.equalsInMethods)
     } else {
       eips.systemK.K2.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(k1_eip)(
-        generator.imperative.imperativeInMethods, generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethodsInMethods, generator.strings.stringsInMethods, generator.lists.listsInMethods, generator.equality.equalsInMethods)
+        generator.imperative.imperativeInMethods, generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethods, generator.strings.stringsInMethods, generator.lists.listsInMethods, generator.equality.equalsInMethods)
     }
 
   val k2j6_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
@@ -396,14 +406,14 @@ class Main(choice:String, select:String) {
       eips.systemJK.K2J6.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(j6_eip, k2_eip)(
         generator.functionalControl.functionalControlInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.strings.stringsInMethods,
         generator.equality.equalsInMethods)
     } else {
       eips.systemJK.K2J6.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(j6_eip, k2_eip)(
         generator.imperative.imperativeInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.strings.stringsInMethods,
         generator.equality.equalsInMethods)
     }
@@ -412,14 +422,14 @@ class Main(choice:String, select:String) {
       eips.systemJK.J7.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(k2j6_eip)(
         generator.functionalControl.functionalControlInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.strings.stringsInMethods,
         generator.equality.equalsInMethods)
     } else {
       eips.systemJK.J7.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(k2j6_eip)(
         generator.imperative.imperativeInMethods,
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.strings.stringsInMethods,
         generator.equality.equalsInMethods)
     }
@@ -437,29 +447,29 @@ class Main(choice:String, select:String) {
   val m3w1_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
     if (choice == "functional") {
       eips.M3W1.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(m3_eip, w1_eip)(
-        generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethodsInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
+        generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
     } else {
       eips.M3W1.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(m3_eip, w1_eip)(
-        generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethodsInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
+        generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
     }
   val q1_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
     eips.Q1(approach.paradigm)(m3w1_eip)(
       generator.ints.arithmeticInMethods,
       generator.realDoubles.realArithmeticInMethods,
-      treesInMethod, generator.strings.stringsInMethods)
+      trees.treesInMethods, generator.strings.stringsInMethods)
 
   val c2_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
     if (choice == "functional") {
       eips.C2.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(q1_eip)(
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.strings.stringsInMethods,
         generator.lists.listsInMethods,
         generator.equality.equalsInMethods)
     } else {
       eips.C2.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(q1_eip)(
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.strings.stringsInMethods,
         generator.lists.listsInMethods,
         generator.equality.equalsInMethods)
@@ -468,13 +478,13 @@ class Main(choice:String, select:String) {
     if (choice == "functional") {
       eips.V1.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(c2_eip)(
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.equality.equalsInMethods,
         generator.strings.stringsInMethods)
     } else {
       eips.V1.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(c2_eip)(
         generator.doubles.arithmeticInMethods,
-        generator.booleans.booleansInMethodsInMethods,
+        generator.booleans.booleansInMethods,
         generator.equality.equalsInMethods,
         generator.strings.stringsInMethods)
     }
@@ -508,10 +518,10 @@ class Main(choice:String, select:String) {
   val m3i1_eip: EvolutionImplementationProvider[ApproachImplementationProvider.WithParadigm[approach.paradigm.type]] =
     if (choice == "functional") {
       eips.M3I1.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(m3_eip, i1_eip)(
-        generator.booleans.booleansInMethodsInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
+        generator.booleans.booleansInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
     } else {
       eips.M3I1.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(m3_eip, i1_eip)(
-        generator.booleans.booleansInMethodsInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
+        generator.booleans.booleansInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
     }
 
   val n1_eip: EvolutionImplementationProvider[ApproachImplementationProvider.WithParadigm[approach.paradigm.type]] =
@@ -524,10 +534,10 @@ class Main(choice:String, select:String) {
   val i2m3i1n1_eip: EvolutionImplementationProvider[ApproachImplementationProvider.WithParadigm[approach.paradigm.type]] =
     if (choice == "functional") {
       eips.I2M3I1N1.functional[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(i2_eip, m3i1_eip, n1_eip)(
-        generator.booleans.booleansInMethodsInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
+        generator.booleans.booleansInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
     } else {
       eips.I2M3I1N1.imperative[approach.paradigm.type, ApproachImplementationProvider.WithParadigm](approach.paradigm)(i2_eip, m3i1_eip, n1_eip)(
-        generator.booleans.booleansInMethodsInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
+        generator.booleans.booleansInMethods, generator.equality.equalsInMethods, generator.strings.stringsInMethods)
     }
 
   val d1_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
@@ -548,6 +558,16 @@ class Main(choice:String, select:String) {
 
   val d3_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
     eips.systemD.D3(approach.paradigm)(d1d2_eip)(generator.doubles.arithmeticInMethods, generator.strings.stringsInMethods)
+
+  val s0_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
+    shapeEips.S0(approach.paradigm)(generator.doubles.arithmeticInMethods, generator.realDoubles.realArithmeticInMethods,
+      generator.booleans.booleansInMethods, generator.strings.stringsInMethods)
+
+  val s1_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
+    shapeEips.S1(approach.paradigm)(s0_eip)(generator.doubles.arithmeticInMethods, generator.booleans.booleansInMethods)
+
+  val s2_eip: EvolutionImplementationProvider[WithParadigm[approach.paradigm.type]] =
+    shapeEips.S2(approach.paradigm)(s1_eip)(generator.doubles.arithmeticInMethods, generator.imperative.imperativeInMethods)
 
   val eip: EvolutionImplementationProvider[ApproachImplementationProvider.WithParadigm[approach.paradigm.type]] = select match {
 
@@ -617,6 +637,10 @@ class Main(choice:String, select:String) {
     case "D1D2" => d1d2_eip
     case "D3" => d3_eip
 
+    case "S0" => s0_eip
+    case "S1" => s1_eip
+    case "S2" => s2_eip
+
     case _ => ???
   }
 
@@ -625,10 +649,16 @@ class Main(choice:String, select:String) {
       val impl =
         () => generator.paradigm.runGenerator {
           for {
+            _ <- generator.enableDefaultFFIs()   // be sure to prepare all FFIs for typeLookUp and reify
+
+            _ <- trees.treesInMethods.enable()
+            _ <- trees.treesInClasses.enable()
+            _ <- trees.treesInConstructors.enable()
+
             _ <- approach.implement(evolution.getModel, eip)
             _ <- approach.implement(
               evolution.allTests,
-              TestImplementationProvider.defaultAssertionBasedTests(approach.paradigm)(generator.assertions.assertionsInMethods, generator.equality.equalsInMethods, generator.booleans.booleansInMethodsInMethods, generator.strings.stringsInMethods)
+              TestImplementationProvider.defaultAssertionBasedTests(approach.paradigm)(generator.assertions.assertionsInMethods, generator.equality.equalsInMethods, generator.booleans.booleansInMethods, generator.strings.stringsInMethods)
             )
           } yield ()
         }
@@ -718,11 +748,11 @@ object DirectToDiskMain extends IOApp {
 
   def run(args: List[String]): IO[ExitCode] = {
     // "M9", "J8", "A3", "O1OA", "OD3", "OO3", "V1", "D3", "I2M3I1N1", "O2"
-    val approach = if (args.isEmpty) "oo" else args.head // {coco, O1OA} fails
+    val approach = if (args.isEmpty) "dispatch" else args.head // {coco, O1OA} fails
     if (approach == "exit") {
       sys.exit(0)
     }
-    val selection = if (args.isEmpty || args.tail.isEmpty) "M9" else args.tail.head
+    val selection = if (args.isEmpty || args.tail.isEmpty) "M0" else args.tail.head
     println("Generating " + approach + " for " + selection)
     val main = new Main(approach, selection)
 
@@ -783,7 +813,6 @@ object GenerateAllForOneApproach extends IOApp {
 
 object QuickValidation extends Subselection {
 
-
   // note that visitorSideEffect and dispatch are omitted from this validation.  VISITORSIDEEFFECT has a problem
   // with the test cases in that the methods become too long for the JavaVM and attempts to subdivide them fail
   // because visitorSideEffect needs to create visitor objects, and arbitrarily splitting test cases means that
@@ -800,11 +829,9 @@ object QuickValidation extends Subselection {
 
   // latest in all system families
   val evolutions = Seq("M9", "J8", "A3", "O1OA", "OD3", "OO3", "V1", "D3", "I2M3I1N1", "O2")
-
 }
 
 object GenerateAllMain extends Subselection {
-
 
   def approaches(args: List[String]): Seq[String] = if (args.isEmpty) {
     Seq("oo", "visitor", "extensibleVisitor", "interpreter", "coco", "trivially", "algebra")
@@ -818,11 +845,9 @@ object GenerateAllMain extends Subselection {
   }
   val evolutions = Seq("M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M7I2", "M8", "M9", "I1", "A1", "A1M3", "A1M3I2", "A3", "I2",
     "O1", "O2", "OA", "O1OA", "OD1", "OD2", "OD3", "OO1", "OO2", "OO3")
-
 }
 
 object GenerateAllJ extends Subselection {
-
 
   def approaches(args: List[String]): Seq[String] = if (args.isEmpty) {
     Seq("oo", "visitor", "extensibleVisitor", "interpreter", "coco", "trivially", "algebra")
@@ -835,7 +860,6 @@ object GenerateAllJ extends Subselection {
     args.head
   }
   val evolutions = Seq("M0", "J1", "J2", "J3", "K1", "K2", "J4", "J5", "J6", "K2J6", "J7", "J8")
-
 }
 
 object GenerateAllD1D2 extends Subselection {
@@ -870,7 +894,6 @@ object GenerateAllMerging extends Subselection {
 
 object GenerateAllExtended extends Subselection {
 
-
   def approaches(args: List[String]): Seq[String] = if (args.isEmpty) {
     Seq("oo", "visitor", "extensibleVisitor", "interpreter", "coco", "trivially", "algebra")
   } else {
@@ -886,7 +909,6 @@ object GenerateAllExtended extends Subselection {
 
 object GenerateAllThirdAlternate extends Subselection {
 
-
   def approaches(args: List[String]): Seq[String] = if (args.isEmpty) {
     Seq("oo", "visitor", "extensibleVisitor", "interpreter", "coco", "trivially", "algebra")
   } else {
@@ -901,7 +923,6 @@ object GenerateAllThirdAlternate extends Subselection {
 }
 
 object GenerateShapes extends Subselection {
-
 
   def approaches(args: List[String]): Seq[String] = if (args.isEmpty) {
     Seq("oo", "visitor", "extensibleVisitor", "interpreter", "coco", "trivially", "algebra")

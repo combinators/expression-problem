@@ -2,6 +2,7 @@ package org.combinators.ep.language.scala.ast     /*DI:LD:AI*/
 
 import org.combinators.cogen.Command.Generator
 import org.combinators.cogen.TypeRep.OfHostType
+import org.combinators.cogen.paradigm.ffi.FFI
 import org.combinators.cogen.{FileWithPath, NameProvider, TypeRep}
 import org.combinators.ep.language.inbetween.functional.FunctionalAST
 import org.combinators.ep.language.inbetween.functional.control.FunctionalControlAST
@@ -33,55 +34,85 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
 
       trait Project extends oo.anyOverrides.Project with functional.anyOverrides.Project {
         import factory.*
-
+        
         override def addTypeLookupsForMethods(lookups: TypeRep => Option[Generator[any.Method, any.Type]]): any.Project = {
           super.addTypeLookupsForMethods(lookups).addTypeLookupsForFunctions(lookups)
+        }
+
+        override def addReifyLookupsForMethods(lookups: (tpeRep: TypeRep) => tpeRep.HostType => Option[Generator[any.Method, any.Expression]]): any.Project = {
+          super.addReifyLookupsForMethods(lookups).addReifyLookupsForFunctions(lookups)
         }
 
         def copyAsScalaProject(
           compilationUnits: Set[any.CompilationUnit] = this.compilationUnits,
           customFiles: Seq[FileWithPath] = this.customFiles,
+          enabledFFIs: Set[FFI] = this.enabledFFIs,
           methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = this.methodTypeLookupMap,
           constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type] = this.constructorTypeLookupMap,
           classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = this.classTypeLookupMap,
           adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type] = this.adtTypeLookupMap,
           functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = this.functionTypeLookupMap,
+          methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = this.methodReifyLookupMap,
+          constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression] = this.constructorReifyLookupMap,
+          classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression] = this.classReifyLookupMap,
+          adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression] = this.adtReifyLookupMap,
+          functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = this.functionReifyLookupMap,
         ): anyOverrides.Project = scalaBaseFactory.scalaProject(
           compilationUnits,
           customFiles,
+          enabledFFIs,
           methodTypeLookupMap,
           constructorTypeLookupMap,
           classTypeLookupMap,
           adtTypeLookupMap,
-          functionTypeLookupMap
+          functionTypeLookupMap,
+          methodReifyLookupMap,
+          constructorReifyLookupMap,
+          classReifyLookupMap,
+          adtReifyLookupMap,
+          functionReifyLookupMap,
         )
 
         override def copyAsProjectWithTypeLookups(
           compilationUnits: Set[any.CompilationUnit] = this.compilationUnits,
           customFiles: Seq[FileWithPath] = this.customFiles,
+          enabledFFIs: Set[FFI] = this.enabledFFIs,
           methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = this.methodTypeLookupMap,
           constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type] = this.constructorTypeLookupMap,
-          classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = this.classTypeLookupMap
+          classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = this.classTypeLookupMap,
+          methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = this.methodReifyLookupMap,
+          constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression] = this.constructorReifyLookupMap,
+          classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression] = this.classReifyLookupMap,
         ): anyOverrides.Project =
           copyAsScalaProject(
             compilationUnits = compilationUnits,
             customFiles = customFiles,
+            enabledFFIs = enabledFFIs,
             methodTypeLookupMap = methodTypeLookupMap,
             constructorTypeLookupMap = constructorTypeLookupMap,
-            classTypeLookupMap = classTypeLookupMap
+            classTypeLookupMap = classTypeLookupMap,
+            methodReifyLookupMap = methodReifyLookupMap,
+            constructorReifyLookupMap = constructorReifyLookupMap,
+            classReifyLookupMap = classReifyLookupMap,
           )
 
         override def copyAsFunctionalProject(
           compilationUnits: Set[any.CompilationUnit] = this.compilationUnits,
           customFiles: Seq[FileWithPath] = this.customFiles,
+          enabledFFIs: Set[FFI] = this.enabledFFIs,
           adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type] = this.adtTypeLookupMap,
           functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = this.functionTypeLookupMap,
+          adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression] = this.adtReifyLookupMap,
+          functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = this.functionReifyLookupMap,
         ): anyOverrides.Project =
           copyAsScalaProject(
             compilationUnits = compilationUnits,
             customFiles = customFiles,
+            enabledFFIs = enabledFFIs,
             adtTypeLookupMap = adtTypeLookupMap,
             functionTypeLookupMap = functionTypeLookupMap,
+            adtReifyLookupMap = adtReifyLookupMap,
+            functionReifyLookupMap = functionReifyLookupMap,
           )
 
         def prefixRootPackage(rootPackageName: Seq[any.Name], excludedTypeNames: Set[Seq[any.Name]]): any.Project =
@@ -92,6 +123,11 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             classTypeLookupMap = tpeRep => classTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             adtTypeLookupMap = tpeRep => adtTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             functionTypeLookupMap = tpeRep => functionTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            methodReifyLookupMap = tpeRep => value => methodReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            constructorReifyLookupMap = tpeRep => value => constructorReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            classReifyLookupMap = tpeRep => value => classReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            functionReifyLookupMap = tpeRep => value => functionReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            adtReifyLookupMap = tpeRep => value => adtReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
           )
       }
 
@@ -129,6 +165,11 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             classTypeLookupMap = tpeRep => classTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             adtTypeLookupMap = tpeRep => adtTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             functionTypeLookupMap = tpeRep => functionTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            methodReifyLookupMap = tpeRep => value => methodReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            constructorReifyLookupMap = tpeRep => value => constructorReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            classReifyLookupMap = tpeRep => value => classReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            functionReifyLookupMap = tpeRep => value => functionReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            adtReifyLookupMap = tpeRep => value => adtReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             classes = classes.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             adts = adts.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             functions = functions.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
@@ -144,6 +185,11 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = this.classTypeLookupMap,
           adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type] = this.adtTypeLookupMap,
           functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = this.functionTypeLookupMap,
+          methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = this.methodReifyLookupMap,
+          constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression] = this.constructorReifyLookupMap,
+          classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression] = this.classReifyLookupMap,
+          adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression] = this.adtReifyLookupMap,
+          functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = this.functionReifyLookupMap,
           classes: Seq[oo.Class] = this.classes,
           adts: Seq[functional.AlgebraicDataType] = this.adts,
           functions: Seq[any.Method] = this.functions,
@@ -157,6 +203,11 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             classTypeLookupMap,
             adtTypeLookupMap,
             functionTypeLookupMap,
+            methodReifyLookupMap,
+            constructorReifyLookupMap,
+            classReifyLookupMap,
+            adtReifyLookupMap,
+            functionReifyLookupMap,
             classes,
             adts,
             functions,
@@ -168,6 +219,9 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = this.methodTypeLookupMap,
           constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type] = this.constructorTypeLookupMap,
           classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = this.classTypeLookupMap,
+          methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = this.methodReifyLookupMap,
+          constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression] = this.constructorReifyLookupMap,
+          classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression] = this.classReifyLookupMap,
           classes: Seq[oo.Class] = this.classes,
           tests: Seq[any.TestSuite] = this.tests,
         ): anyOverrides.CompilationUnit =
@@ -177,6 +231,9 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             methodTypeLookupMap = methodTypeLookupMap,
             constructorTypeLookupMap = constructorTypeLookupMap,
             classTypeLookupMap = classTypeLookupMap,
+            methodReifyLookupMap = methodReifyLookupMap,
+            constructorReifyLookupMap = constructorReifyLookupMap,
+            classReifyLookupMap = classReifyLookupMap,
             classes = classes,
             tests = tests)
 
@@ -185,6 +242,8 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           imports: Seq[any.Import] = this.imports,
           adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type] = this.adtTypeLookupMap,
           functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = this.functionTypeLookupMap,
+          adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression] = this.adtReifyLookupMap,
+          functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = this.functionReifyLookupMap,
           adts: Seq[functional.AlgebraicDataType] = this.adts,
           functions: Seq[any.Method] = this.functions,
           tests: Seq[any.TestSuite] = this.tests,
@@ -193,6 +252,8 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           imports = imports,
           adtTypeLookupMap = adtTypeLookupMap,
           functionTypeLookupMap = functionTypeLookupMap,
+          adtReifyLookupMap = adtReifyLookupMap,
+          functionReifyLookupMap = functionReifyLookupMap,
           adts = adts,
           functions = functions,
           tests = tests)
@@ -204,6 +265,11 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             methodTypeLookupMap = project.methodTypeLookupMap,
             constructorTypeLookupMap = project.constructorTypeLookupMap,
             classTypeLookupMap = project.classTypeLookupMap,
+            methodReifyLookupMap = project.methodReifyLookupMap,
+            constructorReifyLookupMap = project.constructorReifyLookupMap,
+            classReifyLookupMap = project.classReifyLookupMap,
+            functionReifyLookupMap = project.functionReifyLookupMap,
+            adtReifyLookupMap = project.adtReifyLookupMap,
           )
           withLookups.copyAsScalaCompilationUnit(
             tests = withLookups.tests.map(_.initializeInCompilationUnit(withLookups))
@@ -259,7 +325,8 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             returnType = returnType.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             typeParameters = typeParameters.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             parameters = parameters.map { case (name, tpe) => (name, tpe.prefixRootPackage(rootPackageName, excludedTypeNames)) },
-            typeLookupMap = tpeRep => typeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames))
+            typeLookupMap = tpeRep => typeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            reifyLookupMap = tpeRep => value => reifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
           )
         }
       }
@@ -285,12 +352,13 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             underlyingClass.addParent(classReferenceType(
               Seq("org", "scalatest", "funsuite", "AnyFunSuite").map(n => nameProvider.mangle(n)) *
             ))
-            
-          val methodsAsTests = withFunSuiteExtension.methods.zip(this.testMarkers).filter { case (m, isTest) => isTest }.map { case (m, _) => 
+
+          // need to pass in Index so we can differentiate test names in the Scla emitted code (must be different? SHEESH! Pedantic Much!)
+          val methodsAsTests = withFunSuiteExtension.methods.zip(this.testMarkers).zipWithIndex.filter { case ((m, isTest), idx) => isTest }.map { case ((m, _), idx) =>
             liftExpression(applyExpression(
               applyExpression(
                 memberAccessExpression(selfReferenceExpression, nameProvider.mangle("test")),
-                Seq(reifiedScalaValue(TypeRep.String, m.name.component))
+                Seq(scalaBaseFactory.reifiedScalaValue(TypeRep.String, s"\"${m.name.toScala}${idx}\"", None))
               ),
               Seq(blockExpression(m.statements))
             ))
@@ -346,6 +414,8 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
         def toScala: String
         def toImport: Seq[any.Import]
 
+        // [placed here to handle arrays]
+        def equalityOverride(typeArgs:Seq[any.Type] = Seq.empty, left:any.Expression, right:any.Expression): Option[any.Expression] = None
         def prefixRootPackage(rootPackageName: Seq[any.Name], excludedTypeNames: Set[Seq[any.Name]]): any.Type
       }
 
@@ -431,6 +501,7 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             imports = imports.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             typeConstructors = typeConstructors.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             typeLookupMap = tpeRep => typeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            reifyLookupMap = tpeRep => value => reifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
           )
       }
 
@@ -483,16 +554,22 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
         override def functionalProject(
           compilationUnits: Set[any.CompilationUnit],
           customFiles: Seq[FileWithPath] = Seq.empty,
+          enabledFFIs: Set[FFI] = Set.empty,
           adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type] = Map.empty,
           functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = Map.empty,
+          adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression] = tpe => ???,
+          functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = tpe => ???,
         ): anyOverrides.Project = scalaBaseFactory.scalaProject(
           compilationUnits = compilationUnits,
           customFiles = customFiles,
+          enabledFFIs = enabledFFIs,
           adtTypeLookupMap = adtTypeLookupMap,
           functionTypeLookupMap = functionTypeLookupMap,
           methodTypeLookupMap = Map.empty,
           constructorTypeLookupMap = Map.empty,
           classTypeLookupMap = Map.empty,
+          adtReifyLookupMap = adtReifyLookupMap,
+          functionReifyLookupMap = functionReifyLookupMap,
         )
 
         override def funCompilationUnit(
@@ -500,6 +577,8 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           imports: Seq[any.Import],
           adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type] = Map.empty,
           functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = Map.empty,
+          adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression] = tpe => ???,
+          functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = tpe => ???,
           adts: Seq[functional.AlgebraicDataType] = Seq.empty,
           functions: Seq[any.Method] = Seq.empty,
           tests: Seq[any.TestSuite] = Seq.empty,
@@ -511,6 +590,8 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           classTypeLookupMap = Map.empty,
           adtTypeLookupMap = adtTypeLookupMap,
           functionTypeLookupMap = functionTypeLookupMap,
+          adtReifyLookupMap = adtReifyLookupMap,
+          functionReifyLookupMap = functionReifyLookupMap,
           classes = Seq.empty,
           adts = adts,
           functions = functions,
@@ -593,7 +674,10 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             constructors = constructors.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             methodTypeLookupMap = tpeRep => methodTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             constructorTypeLookupMap = tpeRep => constructorTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
-            typeLookupMap = tpeRep => typeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames))
+            typeLookupMap = tpeRep => typeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            reifyLookupMap = tpeRep => value => reifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            methodReifyLookupMap = tpeRep => value => methodReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            constructorReifyLookupMap = tpeRep => value => constructorReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
           )
         }
       }
@@ -690,6 +774,8 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
             parameters = parameters.map { case (name, tpe) => (name, tpe.prefixRootPackage(rootPackageName, excludedTypeNames)) },
             typeLookupMap = tpeRep => typeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             constructorTypeLookupMap = tpeRep => constructorTypeLookupMap(tpeRep).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            reifyLookupMap = tpeRep => value => reifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
+            constructorReifyLookupMap = tpeRep => value => constructorReifyLookupMap(tpeRep)(value).map(_.prefixRootPackage(rootPackageName, excludedTypeNames)),
             superInitialization = superInitialization.map { case (tpe, exps) =>
               (tpe.prefixRootPackage(rootPackageName, excludedTypeNames),
                 exps.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)))
@@ -809,17 +895,25 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
         override def ooProject(
           compilationUnits: Set[any.CompilationUnit],
           customFiles: Seq[FileWithPath],
+          enabledFFIs: Set[FFI],
           methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = Map.empty,
           constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type] = Map.empty,
           classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = Map.empty,
+          methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = tpe => ???,
+          constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression] = tpe => ???,
+          classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression] = tpe => ???,
         ): anyOverrides.Project = scalaBaseFactory.scalaProject(
           compilationUnits = compilationUnits,
           customFiles = customFiles,
+          enabledFFIs = enabledFFIs,
           adtTypeLookupMap = Map.empty,
           functionTypeLookupMap = Map.empty,
           methodTypeLookupMap = methodTypeLookupMap,
           constructorTypeLookupMap = constructorTypeLookupMap,
           classTypeLookupMap = classTypeLookupMap,
+          methodReifyLookupMap = methodReifyLookupMap,
+          constructorReifyLookupMap = constructorReifyLookupMap,
+          classReifyLookupMap = classReifyLookupMap,
         )
 
         override def ooCompilationUnit(
@@ -828,6 +922,9 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = Map.empty,
           constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type] = Map.empty,
           classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = Map.empty,
+          methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = tpe => ???,
+          constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression] = tpe => ???,
+          classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression] = tpe => ???,
           classes: Seq[oo.Class] = Seq.empty,
           tests: Seq[any.TestSuite] = Seq.empty,
         ): anyOverrides.CompilationUnit = scalaBaseFactory.scalaCompilationUnit(
@@ -836,6 +933,9 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           methodTypeLookupMap = methodTypeLookupMap,
           constructorTypeLookupMap = constructorTypeLookupMap,
           classTypeLookupMap = classTypeLookupMap,
+          methodReifyLookupMap = methodReifyLookupMap,
+          constructorReifyLookupMap = constructorReifyLookupMap,
+          classReifyLookupMap = classReifyLookupMap,
           adtTypeLookupMap = Map.empty,
           functionTypeLookupMap = Map.empty,
           classes = classes,
@@ -948,6 +1048,7 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
       }
 
       trait PatternContext extends funcontrol.PatternContext with Util {
+       
       }
 
       trait PatternVariable extends funcontrol.PatternVariable with anyOverrides.Expression {
@@ -1035,6 +1136,10 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
           s"${function.toScala}[${arguments.map(_.toScala).mkString(", ")}]"
         }
 
+        override def equalityOverride(typeArgs: scala.Seq[any.Type], left: any.Expression, right: any.Expression): Option[any.Expression] = {
+          function.equalityOverride(arguments ++ typeArgs, left, right)
+        }
+        
         def toImport: Seq[any.Import] = function.toImport ++ arguments.flatMap(_.toImport)
 
         def prefixRootPackage(rootPackageName: Seq[any.Name], excludedTypeNames: Set[Seq[any.Name]]): polymorphism.TypeApplication = {
@@ -1192,8 +1297,6 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
       import factory.*
       
       def nameProvider: NameProvider[any.Name] = nameProviderFactory.scalaNameProvider
-      def reify[T](tpe: OfHostType[T], value: T): any.Expression = scalaBaseFactory.reifiedScalaValue(tpe, value)
-
       def findType(name: Seq[any.Name]): any.Type = functionalFactory.adtReferenceType(name *)
 
       def resolveImport(tpe: any.Type): Seq[any.Import] = tpe.toImport
@@ -1210,25 +1313,23 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
       def getSelfAsReifiedScalaValue: scalaBaseFinalTypes.ReifiedScalaValue[T]
       val ofHostType: OfHostType[T]
       val value: T
+      val exp: Option[any.Expression]
 
       def toScala: String = {
-        reificationExtensions.collectFirst(Function.unlift(ext => ext(ofHostType)(value))).getOrElse( 
-          ofHostType match {
-            case t: TypeRep.String.type => s""""$value""""
-            case t: TypeRep.Sequence[_] =>
-              value.asInstanceOf[Seq[t.elemTpe.HostType]].map(v => reifiedScalaValue(t.elemTpe, v).toScala).mkString("Seq(", ", ", ")")
-            case t: TypeRep.Array[_] =>
-              value.asInstanceOf[Array[t.elemTpe.HostType]].map(v => reifiedScalaValue(t.elemTpe, v).toScala).mkString("Array(", ", ", ")")
-            case t: TypeRep.Char.type => s"""'$value'"""
-
-            case _ =>
-              value.toString
-          }
-        )
+        import factory.convert
+        exp.map(_.toScala).getOrElse(value.toString)
       }
 
-      override def prefixRootPackage(rootPackageName: Seq[any.Name], excludedTypeNames: Set[Seq[any.Name]]): ReifiedScalaValue[T] =
-        this
+      override def prefixRootPackage(rootPackageName: Seq[any.Name], excludedTypeNames: Set[Seq[any.Name]]): ReifiedScalaValue[T] = {
+        import factory._
+        copyAsReifiedScalaValue(exp = exp.map(_.prefixRootPackage(rootPackageName, excludedTypeNames)))
+      }
+      
+      def copyAsReifiedScalaValue(
+        ofHostType: OfHostType[T] = this.ofHostType,
+        value: T = this.value,
+        exp: Option[any.Expression] = this.exp): ReifiedScalaValue[T] =
+        scalaBaseFactory.reifiedScalaValue[T](ofHostType, value, exp)
     }
 
     trait MethodReferenceExpression extends anyOverrides.Expression {
@@ -1281,11 +1382,17 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
       def scalaProject(
         compilationUnits: Set[any.CompilationUnit],
         customFiles: Seq[FileWithPath] = Seq.empty,
+        enabledFFIs: Set[FFI] = Set.empty,
         methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = Map.empty,
         constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type] = Map.empty,
         classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = Map.empty,
         adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type] = Map.empty,
         functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = Map.empty,
+        methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = tpe => ???,
+        constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression] = tpe => ???,
+        classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression] = tpe => ???,
+        adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression] = tpe => ???,
+        functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = tpe => ???,
       ): anyOverrides.Project
 
       def scalaCompilationUnit(
@@ -1296,6 +1403,11 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
         classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type] = Map.empty,
         adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type] = Map.empty,
         functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type] = Map.empty,
+        methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = tpe => ???,
+        constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression] = tpe => ???,
+        classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression] = tpe => ???,
+        adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression] = tpe => ???,
+        functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression] = tpe => ???,
         classes: Seq[oo.Class] = Seq.empty,
         adts: Seq[functional.AlgebraicDataType] = Seq.empty,
         functions: Seq[any.Method] = Seq.empty,
@@ -1304,10 +1416,11 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
 
       def importStatement(components: Seq[any.Name]): anyOverrides.Import
 
-      def reifiedScalaValue[T](ofHostType: OfHostType[T], value: T): scalaBase.ReifiedScalaValue[T]
       def methodReferenceExpression(qualifiedMethodName: Seq[any.Name]): scalaBase.MethodReferenceExpression
       def blockExpression(statements: Seq[any.Statement]): scalaBase.BlockExpression
-      
+
+      def reifiedScalaValue[T](ofHostType: OfHostType[T], value: T, exp: Option[any.Expression]): scalaBase.ReifiedScalaValue[T]
+
       implicit def convert[T](other: scalaBase.ReifiedScalaValue[T]): scalaBaseFinalTypes.ReifiedScalaValue[T] = other.getSelfAsReifiedScalaValue
       implicit def convert(other: scalaBase.MethodReferenceExpression): scalaBaseFinalTypes.MethodReferenceExpression = other.getSelfAsMethodReferenceExpression
       implicit def convert(other: scalaBase.BlockExpression): scalaBaseFinalTypes.BlockExpression = other.getSelfBlockExpression
@@ -1328,7 +1441,7 @@ trait BaseAST extends OOAST with FunctionalAST with GenericsAST with FunctionalC
   override val functionalControlFactory: scalaBase.functionalControlOverrides.Factory
   override val polymorphismFactory: scalaBase.polymorphismOverrides.Factory
   override val imperativeFactory: scalaBase.imperativeOverrides.Factory
-  val reificationExtensions: List[(tpe: TypeRep) => (value: tpe.HostType) => Option[String]]
+  
   val scalaBaseFactory: scalaBase.Factory
 }
 
@@ -1467,8 +1580,18 @@ trait FinalBaseAST extends BaseAST {
         }
         ClassBasedTestSuite(underlyingClass, testMarkers)
       }
-
-      def constructor(constructedType: Option[any.Type], imports: Set[any.Import], statements: Seq[any.Statement], parameters: Seq[(any.Name, any.Type)], typeLookupMap: TypeRep => Generator[any.Method, any.Type], constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type], superInitialization: Option[(any.Type, Seq[any.Expression])], fieldInitializers: Seq[(any.Name, any.Expression)]): oo.Constructor = {
+      
+      def constructor(
+         constructedType: Option[any.Type], 
+         imports: Set[any.Import], 
+         statements: Seq[any.Statement], 
+         parameters: Seq[(any.Name, any.Type)], 
+         typeLookupMap: TypeRep => Generator[any.Method, any.Type], 
+         constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
+         reifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+         constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression],
+         superInitialization: Option[(any.Type, Seq[any.Expression])], 
+         fieldInitializers: Seq[(any.Name, any.Expression)]): oo.Constructor = {
         class Constructor(
           override val constructedType: Option[any.Type],
           override val imports: Set[any.Import],
@@ -1476,13 +1599,16 @@ trait FinalBaseAST extends BaseAST {
           override val parameters: Seq[(any.Name, any.Type)],
           override val typeLookupMap: TypeRep => Generator[any.Method, any.Type],
           override val constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
+          override val reifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+          override val constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression],
           override val superInitialization: Option[(any.Type, Seq[any.Expression])],
           override val fieldInitializers: Seq[(any.Name, any.Expression)])
         extends scalaBase.ooOverrides.Constructor {
           override def getSelfMethod: scalaBase.anyOverrides.Method = this
           override def getSelfConstructor: scalaBase.ooOverrides.Constructor = this
         }
-        Constructor(constructedType, imports, statements, parameters, typeLookupMap, constructorTypeLookupMap, superInitialization, fieldInitializers)
+        
+        Constructor(constructedType, imports, statements, parameters, typeLookupMap, constructorTypeLookupMap, reifyLookupMap, constructorReifyLookupMap, superInitialization, fieldInitializers)
       }
 
       def field(name: any.Name, tpe: any.Type, init: Option[any.Expression]): oo.Field = {
@@ -1568,16 +1694,19 @@ trait FinalBaseAST extends BaseAST {
       def adt(name: any.Name,
         imports: Seq[any.Import],
         typeConstructors: Seq[functional.TypeConstructor],
-        typeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type]): functional.AlgebraicDataType = {
-        case class ADT(override val name: any.Name,
+        typeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type],
+        reifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression]): functional.AlgebraicDataType = {
+        // HEINEMAN had been case class, but removed because of multiple overloaded methods with default args
+        class ADT(override val name: any.Name,
           override val imports: Seq[any.Import],
           override val typeConstructors: Seq[functional.TypeConstructor],
-          override val typeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type])
+          override val typeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type],
+          override val reifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression])
         extends scalaBase.functionalOverrides.AlgebraicDataType {
           def getSelfAlgebraicDataType: functionalFinalTypes.AlgebraicDataType = this
           def getSelfType: scalaBase.anyOverrides.Type = this
         }
-        ADT(name, imports, typeConstructors, typeLookupMap)
+        ADT(name, imports, typeConstructors, typeLookupMap, reifyLookupMap)
       }
       def typeConstructor(name: any.Name, parameters: Seq[(any.Name, any.Type)]): functional.TypeConstructor = {
         case class TypeConstructor(override val name: any.Name,
@@ -1710,7 +1839,24 @@ trait FinalBaseAST extends BaseAST {
     }
 
     trait GenericsFactory extends generics.Factory {
-      def genericClass(name: any.Name, imports: Seq[any.Import], typeParameters: Seq[polymorphism.TypeParameter], parents: Seq[any.Type], implemented: Seq[any.Type], fields: Seq[oo.Field], methods: Seq[any.Method], constructors: Seq[oo.Constructor], methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type], constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type], typeLookupMap: TypeRep => Generator[oo.Class, any.Type], isAbstract: Boolean, isInterface: Boolean, isStatic: Boolean): generics.ooOverrides.Class = {
+      def genericClass(
+          name: any.Name, 
+          imports: Seq[any.Import], 
+          typeParameters: Seq[polymorphism.TypeParameter], 
+          parents: Seq[any.Type], 
+          implemented: Seq[any.Type], 
+          fields: Seq[oo.Field], 
+          methods: Seq[any.Method], 
+          constructors: Seq[oo.Constructor], 
+          methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type], 
+          constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type], 
+          typeLookupMap: TypeRep => Generator[oo.Class, any.Type],
+          methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+          constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression],
+          reifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression],
+          isAbstract: Boolean, 
+          isInterface: Boolean, 
+          isStatic: Boolean): generics.ooOverrides.Class = {
         class GenericClass(
           override val name: any.Name,
           override val imports: Seq[any.Import],
@@ -1723,15 +1869,30 @@ trait FinalBaseAST extends BaseAST {
           override val methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
           override val constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
           override val typeLookupMap: TypeRep => Generator[oo.Class, any.Type],
+          override val methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+          override val constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression],
+          override val reifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression],                          
           override val isAbstract: Boolean,
           override val isInterface: Boolean,
           override val isStatic: Boolean
         ) extends scalaBase.ooOverrides.Class {
           override def getSelfClass: scalaBase.ooOverrides.Class = this
         }
-        GenericClass(name, imports, typeParameters, parents, implemented, fields, methods, constructors, methodTypeLookupMap, constructorTypeLookupMap, typeLookupMap, isAbstract, isInterface, isStatic)
+        GenericClass(name, imports, typeParameters, parents, implemented, fields, methods, constructors, methodTypeLookupMap, constructorTypeLookupMap, typeLookupMap, methodReifyLookupMap, constructorReifyLookupMap, reifyLookupMap, isAbstract, isInterface, isStatic)
       }
-      def genericMethod(name: any.Name, imports: Set[any.Import], statements: Seq[any.Statement], returnType: Option[any.Type], typeParameters: Seq[polymorphism.TypeParameter], parameters: Seq[(any.Name, any.Type)], typeLookupMap: TypeRep => Generator[any.Method, any.Type], isAbstract: Boolean, isStatic: Boolean, isPublic: Boolean, isOverride: Boolean): generics.anyOverrides.Method = {
+      def genericMethod(
+            name: any.Name, 
+            imports: Set[any.Import], 
+            statements: Seq[any.Statement], 
+            returnType: Option[any.Type], 
+            typeParameters: Seq[polymorphism.TypeParameter], 
+            parameters: Seq[(any.Name, any.Type)], 
+            typeLookupMap: TypeRep => Generator[any.Method, any.Type],
+            reifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+            isAbstract: Boolean, 
+            isStatic: Boolean, 
+            isPublic: Boolean, 
+            isOverride: Boolean): generics.anyOverrides.Method = {
         class GenericMethod(override val name: any.Name,
           override val imports: Set[any.Import],
           override val statements: Seq[any.Statement],
@@ -1739,18 +1900,19 @@ trait FinalBaseAST extends BaseAST {
           override val typeParameters: Seq[polymorphism.TypeParameter],
           override val parameters: Seq[(any.Name, any.Type)],
           override val typeLookupMap: TypeRep => Generator[any.Method, any.Type],
+          override val reifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
           override val isAbstract: Boolean, isStatic: Boolean,
           override val isPublic: Boolean,
           override val isOverride: Boolean) extends scalaBase.anyOverrides.Method {
           override def getSelfMethod: scalaBase.anyOverrides.Method = this
         }
-        GenericMethod(name, imports, statements, returnType, typeParameters, parameters, typeLookupMap, isAbstract, isStatic, isPublic, isOverride)
+        GenericMethod(name, imports, statements, returnType, typeParameters, parameters, typeLookupMap, reifyLookupMap, isAbstract, isStatic, isPublic, isOverride)
       }
       def typeParameterWithBounds(name: any.Name, upperBounds: Seq[any.Type], lowerBounds: Seq[any.Type]): generics.polymorphismOverrides.TypeParameter = {
         class TypeParameterWithBounds(
           override val name: any.Name,
           override val upperBounds: Seq[any.Type],
-          override val  lowerBounds: Seq[any.Type]
+          override val lowerBounds: Seq[any.Type]
         ) extends scalaBase.polymorphismOverrides.TypeParameter {
           override def getSelfTypeParameter: polymorphismFinalTypes.TypeParameter = this
         }
@@ -1842,47 +2004,77 @@ trait FinalBaseAST extends BaseAST {
         }
         Name(name, mangled)
       }
-      def scalaProject(compilationUnits: Set[any.CompilationUnit], customFiles: Seq[FileWithPath], methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type], constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type], classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type], adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type], functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type]): scalaBase.anyOverrides.Project = {
+      def scalaProject(
+          compilationUnits: Set[any.CompilationUnit], 
+          customFiles: Seq[FileWithPath],
+          enabledFFIs: Set[FFI],
+          methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type], 
+          constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
+          classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type], 
+          adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type], 
+          functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
+          methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+          constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression],
+          classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression],
+          adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression],
+          functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression]
+        ): scalaBase.anyOverrides.Project = {
         // removed case class to avoid multiple copy implementations
         class ScalaProject(
           override val compilationUnits: Set[any.CompilationUnit],
           override val customFiles: Seq[FileWithPath],
+          override val enabledFFIs: Set[FFI],
           override val methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
           override val constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
           override val classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type],
           override val adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type],
-          override val functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type]
+          override val functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
+          override val methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+          override val constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression],
+          override val classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression],
+          override val adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression],
+          override val functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression]
         ) extends scalaBase.anyOverrides.Project {
           def getSelfProject: scalaBase.anyOverrides.Project = this
         }
-        ScalaProject(compilationUnits, customFiles, methodTypeLookupMap, constructorTypeLookupMap, classTypeLookupMap, adtTypeLookupMap, functionTypeLookupMap)
+        ScalaProject(compilationUnits, customFiles, enabledFFIs, methodTypeLookupMap, constructorTypeLookupMap, classTypeLookupMap, adtTypeLookupMap, functionTypeLookupMap, methodReifyLookupMap, constructorReifyLookupMap, classReifyLookupMap, adtReifyLookupMap, functionReifyLookupMap)
       }
       def scalaCompilationUnit(name: Seq[any.Name],
-                               imports: Seq[any.Import],
-                               methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
-                               constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
-                               classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type],
-                               adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type],
-                               functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
-                               classes: Seq[oo.Class],
-                               adts: Seq[functional.AlgebraicDataType],
-                               functions: Seq[any.Method],
-                               tests: Seq[any.TestSuite]):  scalaBase.anyOverrides.CompilationUnit = {
+               imports: Seq[any.Import],
+               methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
+               constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
+               classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type],
+               adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type],
+               functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
+               methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+               constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression],
+               classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression],
+               adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression],
+               functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+               classes: Seq[oo.Class],
+               adts: Seq[functional.AlgebraicDataType],
+               functions: Seq[any.Method],
+               tests: Seq[any.TestSuite]):  scalaBase.anyOverrides.CompilationUnit = {
         class ScalaCompilationUnit(override val name: Seq[any.Name],
-                                        override val imports: Seq[any.Import],
-                                        override val methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
-                                        override val constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
-                                        override val classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type],
-                                        override val adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type],
-                                        override val functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
-                                        override val classes: Seq[oo.Class],
-                                        override val adts: Seq[functional.AlgebraicDataType],
-                                        override val functions: Seq[any.Method],
-                                        override val tests: Seq[any.TestSuite])
+               override val imports: Seq[any.Import],
+               override val methodTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
+               override val constructorTypeLookupMap: TypeRep => Generator[oo.Constructor, any.Type],
+               override val classTypeLookupMap: TypeRep => Generator[oo.Class, any.Type],
+               override val adtTypeLookupMap: TypeRep => Generator[functional.AlgebraicDataType, any.Type],
+               override val functionTypeLookupMap: TypeRep => Generator[any.Method, any.Type],
+               override val methodReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+               override val constructorReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Constructor, any.Expression],
+               override val classReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[oo.Class, any.Expression],
+               override val adtReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[functional.AlgebraicDataType, any.Expression],
+               override val functionReifyLookupMap: (tpe: TypeRep) => tpe.HostType => Generator[any.Method, any.Expression],
+               override val classes: Seq[oo.Class],
+               override val adts: Seq[functional.AlgebraicDataType],
+               override val functions: Seq[any.Method],
+               override val tests: Seq[any.TestSuite])
           extends scalaBase.anyOverrides.CompilationUnit {
           def getSelfCompilationUnit: scalaBase.anyOverrides.CompilationUnit = this
         }
-        ScalaCompilationUnit(name, imports, methodTypeLookupMap, constructorTypeLookupMap, classTypeLookupMap, adtTypeLookupMap, functionTypeLookupMap, classes, adts, functions, tests)
+        ScalaCompilationUnit(name, imports, methodTypeLookupMap, constructorTypeLookupMap, classTypeLookupMap, adtTypeLookupMap, functionTypeLookupMap, methodReifyLookupMap, constructorReifyLookupMap, classReifyLookupMap, adtReifyLookupMap, functionReifyLookupMap, classes, adts, functions, tests)
       }
       def importStatement(components: Seq[any.Name]): scalaBase.anyOverrides.Import = {
         case class ImportStatement(override val components: Seq[any.Name]) extends scalaBase.anyOverrides.Import {
@@ -1890,13 +2082,13 @@ trait FinalBaseAST extends BaseAST {
         }
         ImportStatement(components)
       }
-      def reifiedScalaValue[T](ofHostType: OfHostType[T], value: T): scalaBase.ReifiedScalaValue[T] = {
-        case class ReifiedScalaValue(override val ofHostType: OfHostType[T], override val value: T)
+      def reifiedScalaValue[T](ofHostType: OfHostType[T], value: T, exp: Option[any.Expression]): scalaBase.ReifiedScalaValue[T] = {
+        case class ReifiedScalaValue(override val ofHostType: OfHostType[T], override val value: T, override val exp: Option[any.Expression])
           extends scalaBase.ReifiedScalaValue[T]
           with finalBaseAST.anyOverrides.FinalExpression {
           def getSelfAsReifiedScalaValue: scalaBaseFinalTypes.ReifiedScalaValue[T] = this
         }
-        ReifiedScalaValue(ofHostType, value)
+        ReifiedScalaValue(ofHostType, value, exp)
       }
       def methodReferenceExpression(qualifiedMethodName: Seq[any.Name]): scalaBase.MethodReferenceExpression = {
         case class MethodReferenceExpression(override val qualifiedMethodName: Seq[any.Name])

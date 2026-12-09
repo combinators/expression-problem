@@ -59,7 +59,7 @@ trait Maps[Ctxt, AP <: AnyParadigm] extends Mps[Ctxt] {
         }
 
         val gen = for {
-          _ <- AddImport(mapImp).interpret(canAddImport)
+          _ <- AddImport(mapImp).interpret(using canAddImport)
         } yield new MethodCallExpr(
           classScope,
           new NodeList(boxedKeyType, boxedElemType),
@@ -87,22 +87,22 @@ trait Maps[Ctxt, AP <: AnyParadigm] extends Mps[Ctxt] {
         val mapType = ObjectOriented.nameToType(mapImp.getName)
 
         val gen = for {
-          _ <- AddImport(hashMapImp).interpret(canAddImport)
-          tmp <- FreshName(JavaNameProvider.mangle("tmp")).interpret(canFreshName)
-          appliedMapTpe <- Apply(mapType, Seq(command.functional.keyType, command.functional.valueType)).interpret(canApplyType)
-          appliedHashMapTpe <- Apply(hashMapType, Seq(command.functional.keyType, command.functional.valueType)).interpret(canApplyType)
+          _ <- AddImport(hashMapImp).interpret(using canAddImport)
+          tmp <- FreshName(JavaNameProvider.mangle("tmp")).interpret(using canFreshName)
+          appliedMapTpe <- Apply(mapType, Seq(command.functional.keyType, command.functional.valueType)).interpret(using canApplyType)
+          appliedHashMapTpe <- Apply(hashMapType, Seq(command.functional.keyType, command.functional.valueType)).interpret(using canApplyType)
           newMap = new ObjectCreationExpr(
             null,
             appliedHashMapTpe.asInstanceOf[ClassOrInterfaceType],
             new NodeList[Expression](command.arguments.head),
           )
-          tmpVar <- DeclareVariable(tmp, appliedMapTpe, Some(newMap)).interpret(canDeclareVariable)
+          tmpVar <- DeclareVariable(tmp, appliedMapTpe, Some(newMap)).interpret(using canDeclareVariable)
           putStmt <- LiftExpression(new MethodCallExpr(
               tmpVar,
               "put",
               new NodeList[Expression](command.arguments(1), command.arguments(2))
-            )).interpret(canLiftExpression)
-          _ <- AddBlockDefinitions(Seq(putStmt)).interpret(canAddBlockDefinitions)
+            )).interpret(using canLiftExpression)
+          _ <- AddBlockDefinitions(Seq(putStmt)).interpret(using canAddBlockDefinitions)
         } yield tmpVar
 
         Command.runGenerator(gen, context)
@@ -143,12 +143,12 @@ trait Maps[Ctxt, AP <: AnyParadigm] extends Mps[Ctxt] {
           canAddBlockDefinitions)
     }
 
-  def enable(): Generator[base.ProjectContext, Unit] =
+  def enable(): Generator[base.ProjectContext, Boolean] =
     Enable.interpret(using new Understands[base.ProjectContext, Enable.type] {
       def perform(
         context: ProjectCtxt,
         command: Enable.type
-      ): (ProjectCtxt, Unit) = {
+      ): (ProjectCtxt, Boolean) = {
         if (!context.resolver.resolverInfo.contains(MapsEnabled)) {
 
           val mapName = ObjectOriented.fromComponents("java", "util", "Map")
@@ -257,8 +257,8 @@ trait Maps[Ctxt, AP <: AnyParadigm] extends Mps[Ctxt] {
           }
 
 
-          (context.copy(resolver = updateResolver(context.resolver)), ())
-        } else (context, ())
+          (context.copy(resolver = updateResolver(context.resolver)), true)
+        } else (context, false)
       }
     })
 }

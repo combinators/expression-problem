@@ -5,7 +5,10 @@ import org.combinators.cogen.paradigm.{AddBlockDefinitions, AddCompilationUnit, 
 import org.combinators.cogen.Command.Generator
 import org.combinators.cogen.{Command, FileWithPath, Understands}
 
-trait AnyParadigm[A, S](val ast: AnyAST & A, val syntax: AbstractSyntax.AbstractSyntax[ast.type] & S) extends AP {
+trait AnyParadigm extends AP {
+  val ast: AnyAST
+  val syntax: AbstractSyntax.WithAST[ast.type]
+  
   import ast.factory
   import ast.any.*
   val _runGenerator: Generator[ast.any.Project, Unit] => Seq[FileWithPath]
@@ -100,7 +103,7 @@ trait AnyParadigm[A, S](val ast: AnyAST & A, val syntax: AbstractSyntax.Abstract
     }
     implicit def canReifyInMethodBody[T]: Understands[MethodBodyContext, Reify[T, syntax.Expression]] = new Understands[MethodBodyContext, Reify[T, syntax.Expression]] {
       def perform(context: Method, command: Reify[T, Expression]): (Method, Expression) = {
-        (context, context.reify(command.tpe, command.value))
+        Command.runGenerator(context.reify(command.tpe, command.value), context)
       }
     }
     implicit val canResolveImportInMethod: Understands[MethodBodyContext, ResolveImport[syntax.Import, syntax.Type]] = new Understands[MethodBodyContext, ResolveImport[syntax.Import, syntax.Type]] {
@@ -139,6 +142,7 @@ trait AnyParadigm[A, S](val ast: AnyAST & A, val syntax: AbstractSyntax.Abstract
       def perform(context: TestContext, command: AddTestCase[Method, Name, Expression]): (TestContext, Unit) = {
         val emptyMethod = factory.method(
           name = command.name,
+          reifyLookupMap = context.methodReifyLookupMap,
           typeLookupMap = context.methodTypeLookupMap
         )
         val (sample, result) = Command.runGenerator(command.code, emptyMethod)
@@ -151,11 +155,13 @@ trait AnyParadigm[A, S](val ast: AnyAST & A, val syntax: AbstractSyntax.Abstract
         val blocks = groups.map(g => {
           val emptyMethod = factory.method(
             name = sample.getFreshName(command.name),
+            reifyLookupMap = context.methodReifyLookupMap,
             typeLookupMap = context.methodTypeLookupMap
           )
           lastFresh = sample.getFreshName(lastFresh)   // prepare for next time
           sample.addTestExpressions(g)                 // when emptymethod, scala generation fails to generation intermediate stmts instantiating arrays
         })
+        
         (context.copy(tests = context.tests ++ blocks), ())
       }
     }
@@ -163,15 +169,22 @@ trait AnyParadigm[A, S](val ast: AnyAST & A, val syntax: AbstractSyntax.Abstract
   def runGenerator(generator: Generator[Project, Unit]): Seq[FileWithPath] = _runGenerator(generator)
 }
 object AnyParadigm {
-  type WithAST[AST <: AnyAST] = AnyParadigm[AST, ? <: AbstractSyntax.AbstractSyntax[AST]] {}
+  type WithAST[AST <: AnyAST] = AnyParadigm { val ast: AST }
   
-  type WithSyntax[AST <: AnyAST, Syntax <: AbstractSyntax.AbstractSyntax[AST]] = AnyParadigm[AST, Syntax] {}
+  type WithSyntax[AST <: AnyAST, Syntax <: AbstractSyntax.WithAST[AST]] = AnyParadigm {
+    val ast: AST
+    val syntax: Syntax
+  }
 
-  def apply[AST <: AnyAST, Syntax <: AbstractSyntax.AbstractSyntax[AST]]
+  def apply[AST <: AnyAST, Syntax <: AbstractSyntax.WithAST[AST]]
     (_ast: AST,
      __runGenerator: Generator[_ast.any.Project, Unit] => Seq[FileWithPath],
-     _syntax: Syntax & AbstractSyntax.AbstractSyntax[_ast.type]
-    ): WithSyntax[_ast.type, _syntax.type] = new AnyParadigm[_ast.type, _syntax.type](_ast, _syntax) {
-      override val _runGenerator: __runGenerator.type = __runGenerator
+     _syntax: Syntax & AbstractSyntax.WithAST[_ast.type]
+    ): WithSyntax[_ast.type, _syntax.type] = {
+    case class AP(override val ast: _ast.type,
+      override val _runGenerator: __runGenerator.type,
+      override val syntax: _syntax.type) extends AnyParadigm {
+    }
+    AP(_ast, __runGenerator, _syntax)
   }
 }

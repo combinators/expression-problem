@@ -1,107 +1,45 @@
 package org.combinators.ep.language.scala.codegen     /*DI:LD:AI*/
 
-import cats.Apply as _
+import org.combinators.cogen
 import org.combinators.cogen.Command.Generator
-import org.combinators.cogen.paradigm.{Apply, ToTargetLanguageType}
 import org.combinators.cogen.{Command, FileWithPath, TypeRep, Understands}
+import org.combinators.ep.language.inbetween.ContextRegistry
 import org.combinators.ep.language.inbetween.any.*
 import org.combinators.ep.language.inbetween.any.AnyParadigm.WithSyntax
-import org.combinators.ep.language.inbetween.ffi.*
-import org.combinators.ep.language.inbetween.functional.control.Functional.WithBase
-import org.combinators.ep.language.inbetween.functional.{FunctionalParadigm, control}
+import org.combinators.ep.language.inbetween.functional.FunctionalParadigm
 import org.combinators.ep.language.inbetween.imperative.Imperative
+import org.combinators.ep.language.scala.ast.functional.control
 import org.combinators.ep.language.inbetween.oo.OOParadigm
 import org.combinators.ep.language.inbetween.polymorphism.generics.Generics
 import org.combinators.ep.language.inbetween.polymorphism.{ParametricPolymorphism, ParametricPolymorphismInADTContexts}
-import org.combinators.ep.language.scala.ast.ffi.ArithmeticAST
+import org.combinators.ep.language.scala.ast.ffi.{Arithmetic, ArithmeticAST, Arrays, ArraysAST, Assertions, AssertionsAST, BooleanAST, Booleans, Console, ConsoleAST, Equals, EqualsAST, Exceptions, ExceptionsAST, Lists, ListsAST, Maps, MapsAST, OperatorExpressionsAST, RealArithmetic, RealArithmeticAST, StringAST, Strings, UnitAST, Units}
 import org.combinators.ep.language.scala.ast.{BaseAST, NameProviderAST}
 
 import java.nio.file.{Path, Paths}
 
 type FullAST = BaseAST
   & NameProviderAST
-  & ArraysAST
   & ArithmeticAST
+  & ArraysAST
   & AssertionsAST
   & BooleanAST
   & ConsoleAST
-  & ExceptionsAST
   & EqualsAST
+  & ExceptionsAST
   & ListsAST
   & MapsAST
-  & OperatorExpressionOpsAST
+  & OperatorExpressionsAST
   & RealArithmeticAST
   & StringAST
+  & UnitAST
 /**
  * Scala-specific.
  *
  * These paradigm-specific traits are conceptually different from each other
  */
 sealed class CodeGenerator[AST <: FullAST](val domainName: String, val ast: AST, additionalPrefixExcludedTypes: Set[Seq[ast.any.Name]] = Set.empty) { cc =>
-  val syntax: AbstractSyntax.AbstractSyntax[ast.type] = AbstractSyntax(ast)
+  val syntax: AbstractSyntax.WithAST[ast.type] = AbstractSyntax(ast)
   val nameProvider: ast.nameProvider.ScalaNameProvider = ast.nameProviderFactory.scalaNameProvider
-
-  def toLookup[Ctxt](name: String*): Option[Generator[Ctxt, ast.any.Type]] = {
-    Some(Command.lift(ast.ooFactory.classReferenceType(name.map(nameProvider.mangle)*)))
-  }
-
-  def addLookupsForImplementedGenerators[Ctxt](
-    project: ast.any.Project,
-    add: (ast.any.Project, TypeRep => Option[Generator[Ctxt, ast.any.Type]]) => ast.any.Project
-  )(implicit canToTargetLanguage: Understands[Ctxt, ToTargetLanguageType[ast.any.Type]],
-    canApplyType: Understands[Ctxt, Apply[ast.any.Type, ast.any.Type, ast.any.Type]]
-  ): ast.any.Project = {
-    add(project, {
-      case TypeRep.Double => toLookup("Double")
-      case TypeRep.Int => toLookup("Int")
-      case TypeRep.Boolean => toLookup("Boolean")
-      case TypeRep.String => toLookup("String")
-      case TypeRep.Unit => toLookup("Unit")
-      case TypeRep.Array(elemTpe) =>
-        Some(
-          for {
-            elemTpe <- ToTargetLanguageType[ast.any.Type](elemTpe).interpret(canToTargetLanguage)
-            arrayTpe <- Command.lift(ast.arraysOpsFactory.array())
-            tpe <- Apply[
-              ast.any.Type,
-              ast.any.Type,
-              ast.any.Type](arrayTpe, Seq(elemTpe)).interpret(canApplyType)
-          } yield tpe)
-      case TypeRep.Map(keyTpe, elemTpe) =>
-        Some(
-          for {
-            keyTpe <- ToTargetLanguageType[ast.any.Type](keyTpe).interpret(canToTargetLanguage)
-            elemTpe <- ToTargetLanguageType[ast.any.Type](elemTpe).interpret(canToTargetLanguage)
-            mapTpe <- Command.lift(ast.mapsOpsFactory.map())
-            tpe <- Apply[
-              ast.any.Type,
-              ast.any.Type,
-              ast.any.Type](mapTpe, Seq(keyTpe, elemTpe)).interpret(canApplyType)
-          } yield tpe)
-      case TypeRep.Sequence(elemTpeRep) =>
-        Some(
-          for {
-            elemTpe <- ToTargetLanguageType[ast.any.Type](elemTpeRep).interpret(canToTargetLanguage)
-            seqTpe <- Command.lift(ast.ooFactory.classReferenceType(nameProvider.mangle("Seq")))
-            tpe <- Apply[
-              ast.any.Type,
-              ast.any.Type,
-              ast.any.Type](seqTpe, Seq(elemTpe)).interpret(canApplyType)
-          } yield tpe)
-      case TypeRep.Arrow(src, tgt) =>
-        Some(
-          for {
-            srcTpe <- ToTargetLanguageType[ast.any.Type](src).interpret(canToTargetLanguage)
-            tgtTpe <- ToTargetLanguageType[ast.any.Type](tgt).interpret(canToTargetLanguage)
-            funTpe <- Command.lift(ast.ooFactory.classReferenceType(nameProvider.mangle("Function")))
-            tpe <- Apply[
-              ast.any.Type,
-              ast.any.Type,
-              ast.any.Type](funTpe, Seq(srcTpe, tgtTpe)).interpret(canApplyType)
-          } yield tpe)
-      case _ => None
-    })
-  }
 
   def prefixExcludedTypes: Set[Seq[ast.any.Name]] = {
     Set(
@@ -118,7 +56,7 @@ sealed class CodeGenerator[AST <: FullAST](val domainName: String, val ast: AST,
   }
 
   def runGenerator(generator: Generator[ast.any.Project, Unit]): Seq[FileWithPath] = {
-    var projectWithLookups: ast.any.Project = ast.scalaBaseFactory.scalaProject(Set.empty)
+    val emptyProject: ast.any.Project = ast.scalaBaseFactory.scalaProject(Set.empty)
 
     def buildFile: FileWithPath = {
       // create a rudimentary build.sbt for Scala just to work with sbt version 1.7.1
@@ -133,7 +71,7 @@ sealed class CodeGenerator[AST <: FullAST](val domainName: String, val ast: AST,
                     |Compile / scalacOptions ++= sopts ++ soptsNoTest
                     |Test / scalacOptions ++= sopts
                     |
-                    |scalaVersion := "3.3.3"
+                    |scalaVersion := "3.9.0"
                     |coverageEnabled := true
                     |libraryDependencies ++= Seq(
                     |    "org.scalactic" %% "scalactic" % "3.2.19" % "test",
@@ -146,8 +84,8 @@ sealed class CodeGenerator[AST <: FullAST](val domainName: String, val ast: AST,
     def pluginsFile: FileWithPath = {
       val plugins =
         s"""
-           |addSbtPlugin("org.scalameta" % "sbt-scalafmt" % "2.5.2")
-           |addSbtPlugin("org.scoverage" % "sbt-scoverage" % "2.0.8")
+           |addSbtPlugin("org.scalameta" % "sbt-scalafmt" % "2.6.2")
+           |addSbtPlugin("org.scoverage" % "sbt-scoverage" % "2.4.4")
            |
            |ThisBuild / libraryDependencySchemes += "org.scala-lang.modules" %% "scala-xml" % VersionScheme.Always
            |""".stripMargin
@@ -157,45 +95,12 @@ sealed class CodeGenerator[AST <: FullAST](val domainName: String, val ast: AST,
     def scalaFmt: FileWithPath = {
       val fmt =
         s"""
-           |version = 3.8.3
+           |version = 3.11.5
            |runner.dialect = scala3
            |""".stripMargin
       FileWithPath(fmt, Paths.get(".scalafmt.conf"))
     }
-
-
-    projectWithLookups =
-      addLookupsForImplementedGenerators[ast.any.Method](
-        ast.factory.convert(projectWithLookups),
-        { case (project, lookup) => ast.factory.convert(project).addTypeLookupsForMethods(lookup) }
-      )(paradigm.methodBodyCapabilities.canTransformTypeInMethodBody,
-        parametricPolymorphism.methodBodyCapabilities.canApplyTypeInMethod)
-    projectWithLookups =
-      addLookupsForImplementedGenerators[ast.any.Method](
-        ast.factory.convert(projectWithLookups),
-        { case (project, lookup) => ast.factory.convert(project).addTypeLookupsForFunctions(lookup) }
-      )(paradigm.methodBodyCapabilities.canTransformTypeInMethodBody,
-        parametricPolymorphism.methodBodyCapabilities.canApplyTypeInMethod)
-    projectWithLookups =
-      addLookupsForImplementedGenerators[ast.oo.Class](
-        ast.factory.convert(projectWithLookups),
-        { case (project, lookup) => ast.factory.convert(project).addTypeLookupsForClasses(lookup) }
-      )(ooParadigm.classCapabilities.canTranslateTypeInClass,
-        generics.classCapabilities.canApplyTypeInClass)
-    projectWithLookups =
-      addLookupsForImplementedGenerators[ast.oo.Constructor](
-        ast.factory.convert(projectWithLookups),
-        { case (project, lookup) => ast.factory.convert(project).addTypeLookupsForConstructors(lookup) }
-      )(ooParadigm.constructorCapabilities.canTranslateTypeInConstructor,
-        generics.constructorCapabilities.canApplyTypeInConstructor)
-    projectWithLookups =
-      addLookupsForImplementedGenerators[ast.functional.AlgebraicDataType](
-        ast.factory.convert(projectWithLookups),
-        { case (project, lookup) => ast.factory.convert(project).addTypeLookupsForAlgebraicDataTypes(lookup) }
-      )(functional.typeCapabilities.canTranslateTypeInType,
-        parametricPolymorphismInADTContexts.algebraicDataTypeCapabilities.canApplyTypeInADT)
-
-    val (generatedProject, _) = Command.runGenerator(generator, projectWithLookups)
+    val (generatedProject, _) = Command.runGenerator(generator, emptyProject)
     val withPrefix = ast.factory.convert(generatedProject).prefixRootPackage(Seq(nameProvider.mangle(domainName)), prefixExcludedTypes)
 
     def toFileWithPath(cu: ast.any.CompilationUnit, basePath: Path): FileWithPath = {
@@ -229,33 +134,329 @@ sealed class CodeGenerator[AST <: FullAST](val domainName: String, val ast: AST,
   }
 
   val paradigm: WithSyntax[ast.type, syntax.type] = AnyParadigm[ast.type, syntax.type](ast, runGenerator, syntax)
-  val ooParadigm: OOParadigm.WithBase[ast.type, paradigm.type] = OOParadigm[ast.type, paradigm.type](paradigm)
-  val imperative: Imperative.WithBase[ast.type, paradigm.type] = Imperative[ast.type, paradigm.type](paradigm)
-  val functional: FunctionalParadigm.WithBase[ast.type, paradigm.type] = FunctionalParadigm[ast.type, paradigm.type](paradigm)
-  val functionalControl: WithBase[ast.type, paradigm.type] = control.Functional[ast.type, paradigm.type](paradigm)
 
-  val parametricPolymorphism: ParametricPolymorphism.WithBase[ast.type, paradigm.type] = ParametricPolymorphism[ast.type, paradigm.type](paradigm)
-  val generics: Generics.WithBase[ast.type, paradigm.type, ooParadigm.type, parametricPolymorphism.type] = Generics[ast.type, paradigm.type, ooParadigm.type, parametricPolymorphism.type](paradigm, ooParadigm, parametricPolymorphism)
-  val parametricPolymorphismInADTContexts: ParametricPolymorphismInADTContexts.WithBase[ast.type, paradigm.type, functional.type] = ParametricPolymorphismInADTContexts[ast.type, paradigm.type, functional.type](paradigm, functional)
+  val methodRegistry: ContextRegistry[paradigm.type, paradigm.MethodBodyContext] = {
+    class Reg(override val base: paradigm.type = paradigm) extends ContextRegistry[paradigm.type, paradigm.MethodBodyContext] {
+      override def enable(
+        ffi: org.combinators.cogen.paradigm.ffi.FFI,
+        tpeLookup: TypeRep => Option[Generator[paradigm.MethodBodyContext, paradigm.syntax.Type]],
+        reifylookup: (tpe:TypeRep) => tpe.HostType => Option[Generator[paradigm.MethodBodyContext, this.base.syntax.Expression]],
+      ): Generator[paradigm.ProjectContext, Boolean] = {
+        object Enable extends cogen.Command {
+          type Result = Boolean
+        }
+        val canEnable = new Understands[paradigm.ProjectContext, Enable.type] {
+          override def perform(context: paradigm.ast.any.Project, command: Enable.type): (paradigm.ast.any.Project, Boolean) = {
+            if (!context.enabledFFIs.contains(ffi)) {
+              (context.addTypeLookupsForMethods(tpeLookup).addReifyLookupsForMethods(reifylookup).markEnabledFFI(ffi), true)
+            } else {
+              (context, false)
+            }
+          }
+        }
+        cogen.paradigm.AnyParadigm.capability[paradigm.ProjectContext, Boolean, Enable.type](Enable)(using canEnable)
+      }
+    }
+    new Reg()
+  }
 
-  val arrays: Arrays.WithBase[ast.type, paradigm.type] = Arrays[ast.type, paradigm.type](paradigm)
-  val booleans: Booleans.WithBase[ast.type, paradigm.type] = Booleans[ast.type, paradigm.type](paradigm)
+  val constructorRegistry: ContextRegistry[paradigm.type, paradigm.ast.oo.Constructor] = {
+    class Reg(override val base: paradigm.type = paradigm) extends ContextRegistry[paradigm.type, paradigm.ast.oo.Constructor] {
+      override def enable(
+        ffi: org.combinators.cogen.paradigm.ffi.FFI,
+        tpeLookup: TypeRep => Option[Generator[paradigm.ast.oo.Constructor, paradigm.syntax.Type]],
+        reifylookup: (tpe: TypeRep) => tpe.HostType => Option[Generator[paradigm.ast.oo.Constructor, this.base.syntax.Expression]],
+      ): Generator[paradigm.ProjectContext, Boolean] = {
+        import paradigm.ast.factory._
+        object Enable extends cogen.Command {
+          type Result = Boolean
+        }
+        val canEnable = new Understands[paradigm.ProjectContext, Enable.type] {
+          override def perform(context: paradigm.ast.any.Project, command: Enable.type): (paradigm.ast.any.Project, Boolean) = {
+            if (!context.enabledFFIs.contains(ffi)) {
+              (context.addTypeLookupsForConstructors(tpeLookup).addReifyLookupsForConstructors(reifylookup), true)
+            } else {
+              (context, false)
+            }
+          }
+        }
+        cogen.paradigm.AnyParadigm.capability[paradigm.ProjectContext, Boolean, Enable.type](Enable)(using canEnable)
+      }
+    }
+    new Reg()
+  }
+  val classRegistry: ContextRegistry[paradigm.type, paradigm.ast.oo.Class] = {
+    class Reg(override val base: paradigm.type = paradigm) extends ContextRegistry[paradigm.type, paradigm.ast.oo.Class] {
+      override def enable(
+        ffi: org.combinators.cogen.paradigm.ffi.FFI,
+        tpeLookup: TypeRep => Option[Generator[paradigm.ast.oo.Class, paradigm.syntax.Type]],
+        reifylookup: (tpe: TypeRep) => tpe.HostType => Option[Generator[paradigm.ast.oo.Class, this.base.syntax.Expression]],
+      ): Generator[paradigm.ProjectContext, Boolean] = {
+        import paradigm.ast.factory._
+        object Enable extends cogen.Command {
+          type Result = Boolean
+        }
+        val canEnable = new Understands[paradigm.ProjectContext, Enable.type] {
+          override def perform(context: paradigm.ast.any.Project, command: Enable.type): (paradigm.ast.any.Project, Boolean) = {
+            if (!context.enabledFFIs.contains(ffi)) {
+              (context.addTypeLookupsForClasses(tpeLookup).addReifyLookupsForClasses(reifylookup), true)
+            } else {
+              (context, false)
+            }
+          }
+        }
+        cogen.paradigm.AnyParadigm.capability[paradigm.ProjectContext, Boolean, Enable.type](Enable)(using canEnable)
+      }
+    }
+    new Reg()
+  }
+  val adtRegistry: ContextRegistry[paradigm.type, paradigm.ast.functional.AlgebraicDataType] = {
+    class Reg(override val base: paradigm.type = paradigm) extends ContextRegistry[paradigm.type, paradigm.ast.functional.AlgebraicDataType] {
+      override def enable(
+         ffi: org.combinators.cogen.paradigm.ffi.FFI,
+         tpeLookup: TypeRep => Option[Generator[paradigm.ast.functional.AlgebraicDataType, paradigm.syntax.Type]],
+         reifylookup: (tpe: TypeRep) => tpe.HostType => Option[Generator[paradigm.ast.functional.AlgebraicDataType, this.base.syntax.Expression]],
+       ): Generator[paradigm.ProjectContext, Boolean] = {
+        import paradigm.ast.factory._
+        object Enable extends cogen.Command {
+          type Result = Boolean
+        }
+        val canEnable = new Understands[paradigm.ProjectContext, Enable.type] {
+          override def perform(context: paradigm.ast.any.Project, command: Enable.type): (paradigm.ast.any.Project, Boolean) = {
+            if (!context.enabledFFIs.contains(ffi)) {
+              (context.addTypeLookupsForAlgebraicDataTypes(tpeLookup).addReifyLookupsForAlgebraicDataTypes(reifylookup), true)
+            } else {
+              (context, false)
+            }
+          }
+        }
+        cogen.paradigm.AnyParadigm.capability[paradigm.ProjectContext, Boolean, Enable.type](Enable)(using canEnable)
+      }
+    }
+    new Reg()
+  }
 
-  val doubles: Arithmetic.WithBase[Double, ast.type, paradigm.type] = Arithmetic[Double, ast.type, paradigm.type](paradigm)
-  val console: Console.WithBase[ast.type, paradigm.type] = Console[ast.type, paradigm.type](paradigm)
-  val realDoubles: RealArithmetic.WithBase[Double, ast.type, paradigm.type] = RealArithmetic[Double, ast.type, paradigm.type](paradigm)
+  val ooParadigm: OOParadigm.WithBase[paradigm.type] = OOParadigm(paradigm)
+  val imperative: Imperative.WithBase[paradigm.type] = Imperative[ast.type, paradigm.type](paradigm)
 
-  val ints: Arithmetic.WithBase[Int, ast.type, paradigm.type] = Arithmetic[Int, ast.type, paradigm.type](paradigm)
+  val functional: FunctionalParadigm.WithBase[paradigm.type] = FunctionalParadigm[ast.type, paradigm.type](paradigm)
 
-  val strings: Strings.WithBase[ast.type, paradigm.type] = Strings[ast.type, paradigm.type](paradigm)
+  val parametricPolymorphism: ParametricPolymorphism.WithBase[paradigm.type] = ParametricPolymorphism[ast.type, paradigm.type](paradigm)
+  val generics: Generics.WithBase[paradigm.type, ooParadigm.type, parametricPolymorphism.type] = Generics[ast.type, paradigm.type](paradigm, ooParadigm, parametricPolymorphism)
+  val parametricPolymorphismInADTContexts: ParametricPolymorphismInADTContexts.WithBase[paradigm.type, functional.type] = ParametricPolymorphismInADTContexts[ast.type, paradigm.type](paradigm, functional)
 
-  val equality: Equals.WithBase[ast.type, paradigm.type] = Equals[ast.type, paradigm.type](paradigm)
+  val functionalControl: control.Functional.WithBase[paradigm.type, parametricPolymorphism.type, ooParadigm.type, generics.type, functional.type , parametricPolymorphismInADTContexts.type] =
+    control.Functional[ast.type, paradigm.type](
+      paradigm,
+      ooParadigm,
+      parametricPolymorphism,
+      generics,
+      functional,
+      parametricPolymorphismInADTContexts,
+      methodRegistry,
+      constructorRegistry,
+      classRegistry,
+      adtRegistry
+    )
 
-  val lists: Lists.WithBase[ast.type, paradigm.type] = Lists[ast.type, paradigm.type](paradigm)
-  val maps: Maps.WithBase[ast.type, paradigm.type] = Maps[ast.type, paradigm.type](paradigm)
+  val arrays: Arrays.WithBase[paradigm.type, parametricPolymorphism.type, ooParadigm.type, generics.type, functional.type, parametricPolymorphismInADTContexts.type] = Arrays[ast.type, paradigm.type](
+    paradigm,
+    ooParadigm,
+    parametricPolymorphism,
+    generics,
+    functional,
+    parametricPolymorphismInADTContexts,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+  
+  val booleans: Booleans.WithBase[paradigm.type] = Booleans[ast.type, paradigm.type](
+    paradigm,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+  
+  val units: Units.WithBase[paradigm.type] = Units[ast.type, paradigm.type](
+    paradigm,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+  
+  val doubles: Arithmetic.WithBase[Double, paradigm.type] = Arithmetic[ast.type, paradigm.type, Double](
+    paradigm,
+    TypeRep.Double,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry,
+    "Double"
+  )
+  
+  val console: Console.WithBase[paradigm.type] = Console[ast.type, paradigm.type](
+    paradigm,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+  
+  val realDoubles: RealArithmetic.WithBase[paradigm.type, Double] = RealArithmetic[ast.type, paradigm.type, Double](
+    paradigm,
+    TypeRep.Double,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry,
+    "Double"
+  )
 
-  val assertions = Assertions[ast.type, paradigm.type](paradigm)
-  val exceptions: Exceptions.WithBase[ast.type, paradigm.type] = Exceptions[ast.type, paradigm.type](paradigm)
+  val ints: Arithmetic.WithBase[Int, paradigm.type] = Arithmetic[ast.type, paradigm.type, Int](
+    paradigm,
+    TypeRep.Int,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry,
+    "Int"
+  )
+
+  val equality: Equals.WithBase[paradigm.type] = Equals[ast.type, paradigm.type](
+    paradigm,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+  
+  val strings: Strings.WithBase[paradigm.type] = Strings[ast.type, paradigm.type](
+    paradigm,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+
+  val lists: Lists.WithBase[paradigm.type, parametricPolymorphism.type, ooParadigm.type, generics.type, functional.type, parametricPolymorphismInADTContexts.type] = Lists[ast.type, paradigm.type](
+    paradigm,
+    ooParadigm,
+    parametricPolymorphism,
+    generics,
+    functional,
+    parametricPolymorphismInADTContexts,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+  val maps: Maps.WithBase[paradigm.type, parametricPolymorphism.type, ooParadigm.type, generics.type, functional.type, parametricPolymorphismInADTContexts.type] = Maps[ast.type, paradigm.type](
+    paradigm,
+    ooParadigm,
+    parametricPolymorphism,
+    generics,
+    functional,
+    parametricPolymorphismInADTContexts,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+
+  val assertions: Assertions.WithBase[paradigm.type] = Assertions[ast.type, paradigm.type](
+    paradigm,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+  
+  val exceptions: Exceptions.WithBase[paradigm.type] = Exceptions[ast.type, paradigm.type](
+    paradigm,
+    methodRegistry,
+    constructorRegistry,
+    classRegistry,
+    adtRegistry
+  )
+  
+  def enableDefaultFFIs():Generator[paradigm.ProjectContext, Unit] = {
+    for {
+      _ <- functionalControl.arrowsInMethods.enable()
+      _ <- functionalControl.arrowsInClasses.enable()
+      _ <- functionalControl.arrowsInConstructors.enable()
+      _ <- functionalControl.arrowsInADTs.enable()
+
+      _ <- units.unitsInClasses.enable()
+      _ <- units.unitsInMethods.enable()
+      _ <- units.unitsInConstructors.enable()
+      _ <- units.unitsInADTs.enable()
+
+      _ <- doubles.arithmeticInMethods.enable()
+      _ <- doubles.arithmeticInClasses.enable()
+      _ <- doubles.arithmeticInConstructors.enable()
+      _ <- doubles.arithmeticInADTs.enable()
+
+      _ <- realDoubles.realArithmeticInMethods.enable()
+      _ <- realDoubles.realArithmeticInClasses.enable()
+      _ <- realDoubles.realArithmeticInConstructors.enable()
+      _ <- realDoubles.realArithmeticInADTs.enable()
+
+      _ <- ints.arithmeticInMethods.enable()
+      _ <- ints.arithmeticInClasses.enable()
+      _ <- ints.arithmeticInConstructors.enable()
+      _ <- ints.arithmeticInADTs.enable()
+
+      _ <- strings.stringsInMethods.enable()
+      _ <- strings.stringsInClasses.enable()
+      _ <- strings.stringsInConstructors.enable()
+      _ <- strings.stringsInADTs.enable()
+
+      _ <- lists.listsInMethods.enable()
+      _ <- lists.listsInClasses.enable()
+      _ <- lists.listsInConstructors.enable()
+      _ <- lists.listsInADTs.enable()
+
+      _ <- console.consoleInMethods.enable()
+      _ <- console.consoleInClasses.enable()
+      _ <- console.consoleInConstructors.enable()
+      _ <- console.consoleInADTs.enable()
+
+      _ <- arrays.arraysInMethods.enable()
+      _ <- arrays.arraysInClasses.enable()
+      _ <- arrays.arraysInConstructors.enable()
+      _ <- arrays.arraysInADTs.enable()
+
+      _ <- equality.equalsInMethods.enable()
+      _ <- equality.equalsInClasses.enable()
+      _ <- equality.equalsInConstructors.enable()
+      _ <- equality.equalsInADTs.enable()
+
+      _ <- assertions.assertionsInMethods.enable()
+      _ <- assertions.assertionsInClasses.enable()
+      _ <- assertions.assertionsInConstructors.enable()
+      _ <- assertions.assertionsInADTs.enable()
+
+      _ <- booleans.booleansInMethods.enable()
+      _ <- booleans.booleansInClasses.enable()
+      _ <- booleans.booleansInConstructors.enable()
+      _ <- booleans.booleansInADTs.enable()
+
+      _ <- exceptions.exceptionsInMethods.enable()
+      _ <- exceptions.exceptionsInClasses.enable()
+      _ <- exceptions.exceptionsInConstructors.enable()
+      _ <- exceptions.exceptionsInADTs.enable()
+      
+      _ <- maps.mapsInMethods.enable()
+      _ <- maps.mapsInClasses.enable()
+      _ <- maps.mapsInConstructors.enable()
+      _ <- maps.mapsInADTs.enable()
+
+    } yield ()
+  }
 }
 
 object CodeGenerator {

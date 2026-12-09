@@ -1,10 +1,10 @@
 package org.combinators.ep.language.scala.ast.ffi     /*DI:LD:AI*/
 
-import org.combinators.ep.language.inbetween.ffi.{ArraysAST => InbetweenArraysAST}
+import org.combinators.ep.language.inbetween.ffi.ArraysAST as InbetweenArraysAST
 import org.combinators.ep.language.scala.ast.{BaseAST, FinalBaseAST}
 
 trait ArraysAST extends InbetweenArraysAST {
-  self: OperatorExpressionsAST & BaseAST =>
+  self: OperatorExpressionsAST & EqualsAST & BaseAST => // need EqualsAST because of equalsOpsFactory
   object scalaArraysOps {
     object arraysOpsOverride {
       trait FinalTypes extends arraysOps.FinalTypes {
@@ -18,34 +18,57 @@ trait ArraysAST extends InbetweenArraysAST {
         type SetArrayExpression <: arraysOpsOverride.SetArrayExpression
       }
 
-      trait Array extends arraysOps.Array with scalaBase.anyOverrides.Type {
+      trait Array extends arraysOps.Array with scalaBase.Util with scalaBase.anyOverrides.Type {
         override def toScala: String = "Array"
+
         override def prefixRootPackage(rootPackageName: Seq[any.Name], excludedTypeNames: Set[Seq[any.Name]]): Array =
           this
+
+        override def equalityOverride(typeArgs: Seq[any.Type] = Seq.empty, left: any.Expression, right: any.Expression): Option[any.Expression] = {
+          import nameProviderFactory.*
+
+          // xx.corresponds(xx2)((x, y) => x.corresponds(y)((x1, y1)=> x1 == y1))
+          val method = ooFactory.memberAccessExpression(left, nameProvider.mangle("corresponds"))
+          val correspondsExpr = factory.applyExpression(method, Seq(right))
+          val elementType = typeArgs.head
+          val xVar = getFreshName(nameProvider.mangle("x"))
+          val yVar = getFreshName(nameProvider.mangle("y"))
+          val vars = Seq((xVar, elementType), (yVar, elementType))
+          val body = equalsOpFactory.equals(elementType, factory.argumentExpression(xVar), factory.argumentExpression(yVar))
+          val lambdaExpr = functionalControlFactory.lambda(vars, body)
+          val lambdaApplication = factory.applyExpression(correspondsExpr, Seq(lambdaExpr))
+          Some(lambdaApplication)
+        }
+
         override def toImport: Seq[any.Import] = Seq.empty
       }
-      
+
       trait CreateArray extends arraysOps.CreateArray with scalaBase.anyOverrides.Expression {
         override def prefixRootPackage(rootPackageName: Seq[any.Name], excludedTypeNames: Set[Seq[any.Name]]): CreateArray
       }
-      
+
       trait CreateArrayFromExpression extends arraysOps.CreateArrayFromExpression with CreateArray {
+
         import factory._
+
         override def toScala: String =
           expression.toScala
 
         override def prefixRootPackage(rootPackageName: Seq[any.Name], excludedTypeNames: Set[Seq[any.Name]]): CreateArrayFromExpression =
           arraysOpsFactory.convert(copy(expression = expression.prefixRootPackage(rootPackageName, excludedTypeNames)))
-        
+
         override def toImport: Seq[any.Import] = Seq.empty
       }
-      
+
       trait CreateArrayWithDefaultValues extends arraysOps.CreateArrayWithDefaultValues with CreateArray {
+
         import factory._
         import arraysOpsFactory.convert
+
         override def toScala: String
         = s"Array.ofDim[${tpe.toScala}](${dimensions.map(_.toScala).mkString(", ")})"
-        override def prefixRootPackage(rootPackageName:  scala.Seq[ArraysAST.this.any.Name], excludedTypeNames:  _root_.scala.Predef.Set[scala.Seq[ArraysAST.this.any.Name]]): CreateArrayWithDefaultValues =
+
+        override def prefixRootPackage(rootPackageName: scala.Seq[ArraysAST.this.any.Name], excludedTypeNames: _root_.scala.Predef.Set[scala.Seq[ArraysAST.this.any.Name]]): CreateArrayWithDefaultValues =
           copy(
             tpe = tpe.prefixRootPackage(rootPackageName, excludedTypeNames),
             dimensions = dimensions.map(_.prefixRootPackage(rootPackageName, excludedTypeNames))
@@ -53,11 +76,13 @@ trait ArraysAST extends InbetweenArraysAST {
       }
 
       trait CreateArrayFromValues extends arraysOps.CreateArrayFromValues with CreateArray {
+
         import factory._
         import arraysOpsFactory.convert
 
         override def toScala: String =
           s"Array(${values.map(_.toScala).mkString(", ")})"
+
         override def prefixRootPackage(rootPackageName: scala.Seq[ArraysAST.this.any.Name], excludedTypeNames: _root_.scala.Predef.Set[scala.Seq[ArraysAST.this.any.Name]]): CreateArrayFromValues =
           copy(
             values = values.map(_.prefixRootPackage(rootPackageName, excludedTypeNames))
@@ -68,6 +93,7 @@ trait ArraysAST extends InbetweenArraysAST {
         with scalaOperatorExpressions.operatorExpressionsOverrides.Operator
         with scalaOperatorExpressions.PostfixOperator
         with scalaBase.anyOverrides.Expression {
+
         import factory._
         import arraysOpsFactory.convert
 
@@ -102,10 +128,10 @@ trait ArraysAST extends InbetweenArraysAST {
       }
 
       trait LengthArrayExpression extends arraysOps.LengthArrayExpression
-            with scalaOperatorExpressions.operatorExpressionsOverrides.Operator
-            with scalaOperatorExpressions.PostfixOperator
-            with scalaBase.anyOverrides.Expression
-         {
+        with scalaOperatorExpressions.operatorExpressionsOverrides.Operator
+        with scalaOperatorExpressions.PostfixOperator
+        with scalaBase.anyOverrides.Expression {
+
         import factory._
         import arraysOpsFactory.convert
 
@@ -130,10 +156,12 @@ trait ArraysAST extends InbetweenArraysAST {
   }
 
   override val arraysOpsFinalTypes: scalaArraysOps.arraysOpsOverride.FinalTypes
-  override val arraysOpsFactory: scalaArraysOps.arraysOpsOverride.Factory
+  val arraysOpsFactory: scalaArraysOps.arraysOpsOverride.Factory
 }
 
-trait FinalArraysAST extends ArraysAST { self: FinalOperatorExpressionsAST & FinalBaseAST =>
+
+trait FinalArraysAST extends ArraysAST {
+  self: FinalOperatorExpressionsAST & FinalEqualsAST & FinalBaseAST =>
   object finalArraysFinalTypes {
     trait ArraysFinalTypes extends scalaArraysOps.arraysOpsOverride.FinalTypes {
       type Array = scalaArraysOps.arraysOpsOverride.Array
@@ -146,6 +174,7 @@ trait FinalArraysAST extends ArraysAST { self: FinalOperatorExpressionsAST & Fin
       type LengthArrayExpression = scalaArraysOps.arraysOpsOverride.LengthArrayExpression
     }
   }
+
   override val arraysOpsFinalTypes: finalArraysFinalTypes.ArraysFinalTypes = new finalArraysFinalTypes.ArraysFinalTypes {}
 
   object finalArraysFactoryTypes {
@@ -171,7 +200,7 @@ trait FinalArraysAST extends ArraysAST { self: FinalOperatorExpressionsAST & Fin
 
       def createArrayWithDefaultValues(tpe: any.Type, dimensions: Seq[any.Expression]): scalaArraysOps.arraysOpsOverride.CreateArrayWithDefaultValues = {
         case class CreateArrayWithDefaultValues(tpe: any.Type, dimensions: Seq[any.Expression])
-            extends scalaArraysOps.arraysOpsOverride.CreateArrayWithDefaultValues
+          extends scalaArraysOps.arraysOpsOverride.CreateArrayWithDefaultValues
             with finalBaseAST.anyOverrides.FinalExpression {
           override def getSelfCreateArrayExpression: arraysOpsFinalTypes.CreateArrayExpression = this
           override def getSelfCreateArrayWithDefaultValues: arraysOpsFinalTypes.CreateArrayWithDefaultValues = this
@@ -191,9 +220,9 @@ trait FinalArraysAST extends ArraysAST { self: FinalOperatorExpressionsAST & Fin
 
       def lengthArrayExpression(base: any.Expression, indices: Seq[any.Expression]): scalaArraysOps.arraysOpsOverride.LengthArrayExpression = {
         case class LengthArrayExpression(base: any.Expression, indices: Seq[any.Expression])
-             extends scalaArraysOps.arraysOpsOverride.LengthArrayExpression
-               with finalOperatorExpressions.operatorExpressionsOverrides.Operator
-               with finalBaseAST.anyOverrides.FinalExpression {
+          extends scalaArraysOps.arraysOpsOverride.LengthArrayExpression
+            with finalOperatorExpressions.operatorExpressionsOverrides.Operator
+            with finalBaseAST.anyOverrides.FinalExpression {
           def operator: String = ".length"
 
           override def getSelfLengthArrayExpression: scalaArraysOps.arraysOpsOverride.LengthArrayExpression = this
@@ -205,9 +234,9 @@ trait FinalArraysAST extends ArraysAST { self: FinalOperatorExpressionsAST & Fin
 
       def arrayExpression(base: any.Expression, indices: Seq[any.Expression]): scalaArraysOps.arraysOpsOverride.ArrayExpression = {
         case class ArrayExpression(base: any.Expression, indices: Seq[any.Expression])
-            extends scalaArraysOps.arraysOpsOverride.ArrayExpression
-              with finalOperatorExpressions.operatorExpressionsOverrides.Operator
-              with finalBaseAST.anyOverrides.FinalExpression {
+          extends scalaArraysOps.arraysOpsOverride.ArrayExpression
+            with finalOperatorExpressions.operatorExpressionsOverrides.Operator
+            with finalBaseAST.anyOverrides.FinalExpression {
 
           override def getSelfArrayExpression: scalaArraysOps.arraysOpsOverride.ArrayExpression = this
           override def getSelfExpression: finalBaseAST.anyOverrides.FinalExpression = this
@@ -219,7 +248,7 @@ trait FinalArraysAST extends ArraysAST { self: FinalOperatorExpressionsAST & Fin
 
       def setArrayExpression(base: any.Expression, indices: Seq[any.Expression], value: any.Expression): scalaArraysOps.arraysOpsOverride.SetArrayExpression = {
         case class SetArrayExpression(base: any.Expression, indices: Seq[any.Expression], value: any.Expression)
-            extends scalaArraysOps.arraysOpsOverride.SetArrayExpression
+          extends scalaArraysOps.arraysOpsOverride.SetArrayExpression
             with finalOperatorExpressions.operatorExpressionsOverrides.Operator
             with finalBaseAST.anyOverrides.FinalExpression {
           override def toScala(operands: any.Expression*): String = ???
@@ -233,5 +262,5 @@ trait FinalArraysAST extends ArraysAST { self: FinalOperatorExpressionsAST & Fin
     }
   }
 
-  val arraysOpsFactory: finalArraysFactoryTypes.FinalArraysFactory = new finalArraysFactoryTypes.FinalArraysFactory {}
+  override val arraysOpsFactory: finalArraysFactoryTypes.FinalArraysFactory = new finalArraysFactoryTypes.FinalArraysFactory {}
 }

@@ -1,36 +1,36 @@
 package org.combinators.ep.language.inbetween.ffi    /*DI:LI:AI*/
 
 import org.combinators.cogen.paradigm.ffi.{Exception, Exceptions as Excptns}
-import org.combinators.cogen.Command.Generator
-import org.combinators.cogen.{Command, Understands}
+import org.combinators.cogen.Understands
 import org.combinators.ep.language.inbetween.any.AnyParadigm
+import org.combinators.ep.language.inbetween.any.AnyParadigm.WithAST
 
-trait Exceptions[AST <: ExceptionsAST, B](val _base: AnyParadigm.WithAST[AST] & B) {
-  trait ExceptionsInMethods extends Excptns[_base.ast.any.Method] {
-    val base: _base.type = _base
-    import base.ast.exceptionsOpsFactory
+trait Exceptions{
+  val _base: AnyParadigm { val ast: ExceptionsAST }
+  trait ExceptionsIn[Ctxt] extends Excptns[Ctxt] with FFI[Ctxt] {
     import base.ast.any
-    import base.ast
+    import base.ast.exceptionsOpsFactory
+    override val base: _base.type = _base
 
     val exceptionsCapabilities: ExceptionsCapabilities = new ExceptionsCapabilities {
 
-      implicit val canRaise: Understands[any.Method, Exception[any.Expression, any.Statement]] =
-        new Understands[any.Method,Exception[any.Expression, any.Statement]] {
-          def perform(context: any.Method, command: Exception[any.Expression, any.Statement]): (any.Method, any.Statement) = {
-            val expr = exceptionsOpsFactory.raiseOp(command.exp)
+      implicit val canRaise: Understands[Ctxt, Exception[any.Expression, any.Statement]] =
+        new Understands[Ctxt,Exception[any.Expression, any.Statement]] {
+          def perform(context: Ctxt, command: Exception[any.Expression, any.Statement]): (Ctxt, any.Statement) = {
+            val stmt = exceptionsOpsFactory.raise(exceptionsOpsFactory.exception(command.exp))
 
-            // Need to convert this EXPR into a STATEMENT
-            (context, ???)
+            (context, stmt)
           }
         }
     }
-    def enable(): Generator[any.Project, Unit] = Command.skip[any.Project]
   }
-  val exceptionsInMethods: ExceptionsInMethods = new ExceptionsInMethods {}
 }
 
 object Exceptions {
-  type WithBase[AST <: ExceptionsAST, B <: AnyParadigm.WithAST[AST]] = Exceptions[AST, B] {}
+  type WithBase[B <: AnyParadigm] = Exceptions { val _base: B }
 
-  def apply[AST <: ExceptionsAST, B <: AnyParadigm.WithAST[AST]](_base: B): WithBase[AST, B] = new Exceptions[AST, B](_base) {}
+  def apply[AST <: ExceptionsAST, B <: AnyParadigm.WithAST[AST]](base: B): WithBase[base.type] = {
+    class Expts(override val _base: base.type = base) extends Exceptions {}
+    new Expts()
+  }
 }

@@ -5,7 +5,8 @@ import org.combinators.cogen.paradigm.{AddBlockDefinitions, AddClass, AddConstru
 import org.combinators.cogen.{Command, Understands}
 import org.combinators.ep.language.inbetween.any.AnyParadigm
 
-trait OOParadigm[AST <: OOAST, B](val base: AnyParadigm.WithAST[AST] & B) extends OOP {
+trait OOParadigm extends OOP {
+  val base: AnyParadigm { val ast: OOAST }
   import base.ast.any
   import base.ast.factory
   import base.ast.ooFactory
@@ -66,7 +67,8 @@ trait OOParadigm[AST <: OOAST, B](val base: AnyParadigm.WithAST[AST] & B) extend
           name = command.name,
           isPublic = command.isPublic,
           isOverride = command.isOverride,
-          typeLookupMap = context.methodTypeLookupMap
+          typeLookupMap = context.methodTypeLookupMap,
+          reifyLookupMap = context.methodReifyLookupMap,
         )
         var (generatedMethod, result) = Command.runGenerator(command.spec, emptyMethod)
         if (result.isDefined) {
@@ -81,7 +83,10 @@ trait OOParadigm[AST <: OOAST, B](val base: AnyParadigm.WithAST[AST] & B) extend
         val emptyConstructor = ooFactory.constructor(
           constructedType = Some(ooFactory.classReferenceType(context.name)),
           constructorTypeLookupMap = context.constructorTypeLookupMap,
-          typeLookupMap = context.methodTypeLookupMap)
+          typeLookupMap = context.methodTypeLookupMap,
+          reifyLookupMap = context.methodReifyLookupMap,
+          constructorReifyLookupMap = context.constructorReifyLookupMap,
+        )
         val (generatedConstructor, ()) = Command.runGenerator(command.ctor, emptyConstructor)
         (context.copy(constructors = context.constructors :+ generatedConstructor), ())
       }
@@ -195,7 +200,7 @@ trait OOParadigm[AST <: OOAST, B](val base: AnyParadigm.WithAST[AST] & B) extend
     }
     implicit def canReifyInConstructor[T]: Understands[Constructor, Reify[T, Expression]] = new Understands[Constructor, Reify[T, Expression]] {
       def perform(context: Constructor, command: Reify[T, Expression]): (Constructor, Expression) = {
-        (context, context.reify(command.tpe, command.value))
+        Command.runGenerator(context.reifyInConstructor(command.tpe, command.value), context)
       }
     }
     implicit val canSetParametersInConstructor: Understands[Constructor, SetParameters[Name, Type]] = new Understands[Constructor, SetParameters[Name, Type]] {
@@ -284,7 +289,11 @@ trait OOParadigm[AST <: OOAST, B](val base: AnyParadigm.WithAST[AST] & B) extend
           name = command.name,
           methodTypeLookupMap = converted.methodTypeLookupMap,
           constructorTypeLookupMap = converted.constructorTypeLookupMap,
-          typeLookupMap = converted.classTypeLookupMap)
+          typeLookupMap = converted.classTypeLookupMap,
+          methodReifyLookupMap = converted.methodReifyLookupMap,
+          constructorReifyLookupMap = converted.constructorReifyLookupMap,
+          reifyLookupMap = converted.classReifyLookupMap,
+        )
         var (generatedClass, result) = Command.runGenerator(command.cls, emptyCls)
         (converted.copyAsCompilationUnitWithClasses(classes = converted.classes :+ generatedClass), ())
       }
@@ -419,6 +428,9 @@ trait OOParadigm[AST <: OOAST, B](val base: AnyParadigm.WithAST[AST] & B) extend
 }
 
 object OOParadigm {
-  type WithBase[AST <: OOAST, B <: AnyParadigm.WithAST[AST]] = OOParadigm[AST, B] { }
-  def apply[AST <: OOAST, B <: AnyParadigm.WithAST[AST]](_base: B): WithBase[AST, B] = new OOParadigm[AST, B](_base) {}
+  type WithBase[B <: AnyParadigm] = OOParadigm { val base: B }
+  def apply[AST <: OOAST, B <: AnyParadigm.WithAST[AST]](_base: B): WithBase[_base.type] ={
+    class OO(override val base: _base.type = _base) extends OOParadigm {}
+    new OO()
+  }
 }

@@ -52,12 +52,13 @@ lazy val noPublishSettings = Seq(
   publish := Seq.empty,
   publishLocal := Seq.empty,
   publishArtifact := false,
+  publishTo := None,
   publish / skip := true,
 )
 
 lazy val root = (Project(id = "root", base = file(".")))
-  .settings(noPublishSettings: _*)
   .aggregate(cogen, languageJava, languageInbetween, languageNewScala)
+  .settings(noPublishSettings: _*)
 
 /** The code generation infrastructure used in languages.
   * Things in here are (DI, LI, AI).

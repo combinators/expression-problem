@@ -52,6 +52,7 @@ lazy val noPublishSettings = Seq(
   publish := Seq.empty,
   publishLocal := Seq.empty,
   publishArtifact := false,
+  publishTo := None,
   publish / skip := true,
 )
 

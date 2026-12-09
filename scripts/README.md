@@ -40,11 +40,11 @@ For simplicity, all instructions using the 'sbt' command line.
   Note: you can generate all of these from the command line where the `build.sbt` file exists
   by typing:
     
-  ```sbt "language-java/runMain org.combinators.ep.language.java.GenerateAllXXX"``` 
+  ```sbt "language-java/runMain org.combinators.ep.builder.java.GenerateAllXXX"``` 
     
   or
     
-  ```sbt "language-newScala/runMain org.combinators.ep.language.scala.codegen.GenerateAllXXX"```
+  ```sbt "language-newScala/runMain org.combinators.ep.builder.scala.codegen.GenerateAllXXX"```
     
   Depending on the system, this could take 5 minutes (_GenerateAllD1D2_) or longer (_GenerateAllMain_).
 

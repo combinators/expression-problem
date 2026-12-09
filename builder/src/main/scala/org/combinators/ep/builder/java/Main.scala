@@ -4,7 +4,7 @@ package org.combinators.ep.builder.java    /*DD:LD:AD*/
   * 1. To generate a single approach for a single stage in an Extension Graph, see [[DirectToDiskMain]]
   * which you can either modify directly in the editor and execute, or from the command line, type:
   *
-  * ```sbt "language-java/runMain org.combinators.ep.language.java.DirectToDiskMain APPROACH EIP"```
+  * ```sbt "builder/runMain org.combinators.ep.builder.java.DirectToDiskMain APPROACH EIP"```
   *
   * APPROACH is one of: graphviz, oo, visitor, visitorSideEffect, extensibleVisitor
   * interpreter, coco, trivially, dispatch, algebra
@@ -16,19 +16,19 @@ package org.combinators.ep.builder.java    /*DD:LD:AD*/
   *
   * 2. To generate all evolution stages for a single approach, see [[GenerateAllForOneApproach]]
   *
-  * ```sbt "language-java/runMain org.combinators.ep.language.java.GenerateAllForOneApproach APPROACH"```
+  * ```sbt "builder/runMain org.combinators.ep.builder.java.GenerateAllForOneApproach APPROACH"```
   *
   * If you omit the APPROACH argument, then "oo" is the default.
   *
   * 3. To generate all evolution stages for all systems and approaches, see [[GenerateAll]]
   *
-  * ```sbt "language-java/runMain org.combinators.ep.language.java.GenerateAll"```
+  * ```sbt "builder/runMain org.combinators.ep.builder.java.GenerateAll"```
   *
   * This will generate directories in target/ with names starting with "ep-java"
   *
   * 4. To generate a quick validation for the latest stage in each system, see [[QuickValidation]]
   *
-  * ```sbt "language-java/runMain org.combinators.ep.language.java.QuickValidation"```
+  * ```sbt "builder/runMain org.combinators.ep.builder.java.QuickValidation"```
   *
   * This one is suitable to compile and confirm no errors as part of a CI/CD.
   */

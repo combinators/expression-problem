@@ -27,4 +27,6 @@ jobs:
         shell: bash
         run: |
           sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.java.QuickValidation" &&
-          python scripts/ci_test.py
+          python scripts/ci_test.py "ep-java-quick" &&
+          sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.scala.QuickValidation" &&
+          python scripts/ci_test.py "ep-scala-quick"

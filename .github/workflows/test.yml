@@ -26,9 +26,10 @@ jobs:
       - name: Run tests
         shell: bash
         run: |
-          pip install scipy &&
-          sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.java.CICD; builder/runMain org.combinators.ep.builder.scala.CICD" &&
-          python scripts/ci_test.py "ep-java-cicd" &&
-          python scripts/ci_test.py "ep-scala-cicd" &&
-          cat target/ep-java-cicd/STATISTICS &&
+          pip install scipy 
+          sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.java.CICD"
+          python scripts/ci_test.py "ep-java-cicd"
+          cat target/ep-java-cicd/STATISTICS
+          sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.scala.CICD"
+          python scripts/ci_test.py "ep-scala-cicd"
           cat target/ep-scala-cicd/STATISTICS

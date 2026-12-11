@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           pip install scipy &&
-          sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.java.QuickValidation" &&
-          python scripts/ci_test.py "ep-java-quick" &&
-          sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.scala.QuickValidation" &&
-          python scripts/ci_test.py "ep-scala-quick"
+          sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.java.CICD" &&
+          python scripts/ci_test.py "ep-java-cicd" &&
+          sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.scala.CICD" &&
+          python scripts/ci_test.py "ep-scala-cicd"

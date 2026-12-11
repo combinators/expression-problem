@@ -575,6 +575,19 @@ object GenerateAllForOneApproach extends IOApp {
   }
 }
 
+object CICD extends Subselection {
+  def approaches(args: List[String]): Seq[String] = if (args.isEmpty) {
+    Seq("trivially", "oo", "visitor", "visitorSideEffect", "dispatch", "extensibleVisitor", "interpreter", "coco", "algebra")
+  } else {
+    args
+  }
+
+  def target(args: List[String]): String = "ep-java-cicd"
+
+  // latest in all system families
+  val evolutions = Seq("M0", "M1")
+}
+
 object QuickValidation extends Subselection {
   // note that visitorSideEffect and dispatch are omitted from this validation.  VISITORSIDEEFFECT has a problem
   // with the test cases in that the methods become too long for the JavaVM and attempts to subdivide them fail

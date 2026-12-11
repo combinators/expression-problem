@@ -810,6 +810,18 @@ object GenerateAllForOneApproach extends IOApp {
   }
 }
 
+object CICD extends Subselection {
+  def approaches(args: List[String]): Seq[String] = if (args.isEmpty) {
+    Seq("trivially", "oo", "visitor", "visitorSideEffect", "dispatch", "extensibleVisitor", "interpreter", "coco", "algebra")
+  } else {
+    args
+  }
+
+  def target(args: List[String]): String = "ep-scala-cicd"
+
+  // just the first one
+  val evolutions = Seq("M0", "M1")
+}
 
 object QuickValidation extends Subselection {
 

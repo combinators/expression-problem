@@ -33,8 +33,3 @@ if __name__ == "__main__":
     print("Computing Statistics on compiled files", process_script)
     with open("STATISTICS", "w") as f:
         subprocess.run([sys.executable, process_script], stdout=f)
-
-    with open("STATISTICS", "r") as f:
-        lines = f.readlines()
-    for line in lines:
-        print(line[:-1])

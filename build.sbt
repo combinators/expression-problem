@@ -46,7 +46,7 @@ lazy val publishSettings = Seq(
     if (isSnapshot.value) Some("central-snapshots" at centralSnapshots)
     else localStaging.value
   },
-) ++ sys.env.get("PGP_KEY_HEX").map(h => usePgpKeyHex(h)).seq
+) ++ sys.env.get("PGP_KEY_HEX").map(h => usePgpKeyHex(h))
 
 lazy val noPublishSettings = Seq(
   publish := Seq.empty,
@@ -58,33 +58,33 @@ lazy val noPublishSettings = Seq(
 
 lazy val root = (Project(id = "root", base = file(".")))
   .aggregate(cogen, languageJava, languageInbetween, languageNewScala)
-  .settings(noPublishSettings: _*)
+  .settings(noPublishSettings*)
 
 /** The code generation infrastructure used in languages.
   * Things in here are (DI, LI, AI).
   */
 lazy val cogen = (Project(id = "cogen", base = file("cogen")))
-  .settings(commonSettings: _*)
+  .settings(commonSettings*)
   .settings(
     moduleName := "expression-problem-cogen",
   )
-  .settings(publishSettings: _*)
+  .settings(publishSettings*)
 
 
 /** The core components to model expression problem code generators and domains.
   * Things in here are (DI, LI, AI).
   */
 lazy val core = (Project(id = "core", base = file("core")))
-  .settings(commonSettings: _*)
-  .settings(noPublishSettings: _*)
+  .settings(commonSettings*)
+  .settings(noPublishSettings*)
   .settings(
     moduleName := "expression-problem-core",
   )
   .dependsOn(cogen)
 
 lazy val approach = (Project(id = "approach", base = file("approach")))
-  .settings(commonSettings: _*)
-  .settings(noPublishSettings: _*)
+  .settings(commonSettings*)
+  .settings(noPublishSettings*)
   .settings(
     moduleName := "expression-problem-approach",
   )
@@ -96,8 +96,8 @@ lazy val approach = (Project(id = "approach", base = file("approach")))
   */
 def standardDomainProject(domainName: String): Project =
   (Project(id = s"domain-$domainName", base = file(s"domain/$domainName")))
-    .settings(commonSettings: _*)
-    .settings(noPublishSettings: _*)
+    .settings(commonSettings*)
+    .settings(noPublishSettings*)
     .settings(
       moduleName := s"expression-problem-domain-$domainName"
     )
@@ -113,11 +113,11 @@ lazy val domainShape = standardDomainProject("shape")
   */
 def standardLanguageProject(languageName: String): Project =
   (Project(id = s"language-$languageName", base = file(s"language/$languageName")))
-    .settings(commonSettings: _*)
+    .settings(commonSettings*)
     .settings(
       moduleName := s"expression-problem-language-$languageName",
     )
-    .settings(publishSettings: _*)
+    .settings(publishSettings*)
     .dependsOn(cogen)
 
 lazy val languageJava =
@@ -126,8 +126,8 @@ lazy val languageJava =
 
 lazy val helloWorldProject: Project =
   (Project(id = s"helloWorld", base = file(s"helloworld")))
-    .settings(commonSettings: _*)
-    .settings(noPublishSettings: _*)
+    .settings(commonSettings*)
+    .settings(noPublishSettings*)
     .settings(
       moduleName := s"expression-problem-language-helloworld",
     )
@@ -139,8 +139,8 @@ lazy val helloWorldProject: Project =
 // fourth then newScala
 lazy val dynamicProgramming: Project =
   (Project(id = s"dynamicProgramming", base = file(s"dynamicProgramming")))
-    .settings(commonSettings: _*)
-    .settings(noPublishSettings: _*)
+    .settings(commonSettings*)
+    .settings(noPublishSettings*)
     .settings(
       moduleName := s"expression-problem-language-dynamic-programming",
     )
@@ -155,11 +155,9 @@ lazy val languageNewScala =
 
 lazy val builder =
   (Project(id = s"builder", base = file(s"builder")))
-    .settings(commonSettings: _*)
-    .settings(noPublishSettings: _*)
+    .settings(commonSettings*)
+    .settings(noPublishSettings*)
     .settings(
       moduleName := s"expression-problem-language-builder",
     )
     .dependsOn(core, cogen, approach, domainMath, domainShape, languageJava, languageNewScala, helloWorldProject)
-
-

@@ -26,6 +26,7 @@ jobs:
       - name: Run tests
         shell: bash
         run: |
+          pip install scipy &&
           sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.java.QuickValidation" &&
           python scripts/ci_test.py "ep-java-quick" &&
           sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.scala.QuickValidation" &&

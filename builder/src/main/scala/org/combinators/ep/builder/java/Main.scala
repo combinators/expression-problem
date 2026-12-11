@@ -504,8 +504,6 @@ trait Subselection extends IOApp {
       }
     } yield ExitCode.Success
   }
-
-
 }
 
 object DirectToDiskMain extends IOApp {
@@ -576,7 +574,6 @@ object GenerateAllForOneApproach extends IOApp {
     } yield r
   }
 }
-
 
 object QuickValidation extends Subselection {
   // note that visitorSideEffect and dispatch are omitted from this validation.  VISITORSIDEEFFECT has a problem

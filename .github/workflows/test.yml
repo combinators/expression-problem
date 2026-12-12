@@ -20,8 +20,6 @@ jobs:
           cache: 'maven'                        # Needed to prevent 429 errors
       - name: Setup sbt launcher
         uses: sbt/setup-sbt@v1
-        with:
-          cache: 'maven'                        # Might be needed to prevent 429 errors
       - name: Setup Python
         uses: actions/setup-python@v5
         with:

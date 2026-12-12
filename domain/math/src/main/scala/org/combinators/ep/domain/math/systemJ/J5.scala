@@ -23,7 +23,7 @@ object J5 extends Evolution {
         instance,
         op,
         InstanceRep(TypeRep.Boolean)(result),
-        DataTypeInstanceRep.apply(instance1)(getModel)
+        DataTypeInstanceRep.apply(instance1)(using getModel)
       )
     }
   }

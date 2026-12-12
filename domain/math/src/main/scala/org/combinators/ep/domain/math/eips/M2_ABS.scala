@@ -147,7 +147,7 @@ object M2_ABS {
           resultExp <- expGen
           resultStmt <- returnStmt(resultExp)
           _ <- addBlockDefinitions(Seq(resultStmt))
-        } yield None
+        } yield ()
 
     val ite: mkImpl.IfThenElseCommand =
       (cond, ifBlock, ifElseBlocks, elseBlock) =>

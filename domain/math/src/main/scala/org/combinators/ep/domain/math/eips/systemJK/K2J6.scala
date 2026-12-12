@@ -342,7 +342,7 @@ object K2J6 {
           resultExp <- expGen
           resultStmt <- returnStmt(resultExp)
           _ <- addBlockDefinitions(Seq(resultStmt))
-        } yield None
+        } yield ()
 
     val ite: mkImpl.IfThenElseCommand =
       (cond, ifBlock, ifElseBlocks, elseBlock) =>

@@ -105,24 +105,26 @@ sealed class M7I2[P <: AnyParadigm, AIP[P <: AnyParadigm] <: ApproachImplementat
         ): Generator[MethodBodyContext, Option[Expression]] = {
           onRequest.tpeCase match {
             case math.systemI.I2.Power =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  rightEqZero <- areEqual(doubleTy, rightVal, zero)
-                  leftEqOne <- areEqual(doubleTy, leftVal, one)
-
-                  result <-
-                    ifThenElse(
-                      rightEqZero, returnInIf(oneLit),      // raising to Zero-th power!
-                      Seq(
-                        (leftEqOne, returnInIf(oneLit)),          // one to any power is 1
-                      ),
-                      for {                                       // default
-                        lsimp <- simplifyRec(atts.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemI.I2.Power, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                  case List(leftVal, rightVal) =>
+                    for {
+                      rightEqZero <- areEqual(doubleTy, rightVal, zero)
+                      leftEqOne <- areEqual(doubleTy, leftVal, one)
+    
+                      result <-
+                        ifThenElse(
+                          rightEqZero, returnInIf(oneLit),      // raising to Zero-th power!
+                          Seq(
+                            (leftEqOne, returnInIf(oneLit)),          // one to any power is 1
+                          ),
+                          for {                                       // default
+                            lsimp <- simplifyRec(atts.head, attExprs.head)
+                            rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
+                            res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemI.I2.Power, lsimp, rsimp))
+                          } yield res
+                        )
+                    } yield result
+                  case _ => ???  
               }
 
             case other => throw new NotImplementedError(other.toString)
@@ -233,7 +235,7 @@ object M7I2 {
           resultExp <- expGen
           resultStmt <- returnStmt(resultExp)
           _ <- addBlockDefinitions(Seq(resultStmt))
-        } yield None
+        } yield ()
 
     val ite: mkImpl.IfThenElseCommand =
       (cond, ifBlock, ifElseBlocks, elseBlock) =>

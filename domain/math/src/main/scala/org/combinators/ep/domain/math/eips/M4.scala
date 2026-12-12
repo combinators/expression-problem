@@ -143,65 +143,71 @@ sealed class M4[P <: AnyParadigm, AIP[P <: AnyParadigm] <: ApproachImplementatio
           onRequest.tpeCase match {
             case math.M0.Lit => Command.lift(Some(onRequest.selfReference))
             case math.M0.Add =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  addVals <- add(leftVal, rightVal)
-                  addValZero <- areEqual(doubleTy, addVals, zero)
-                  leftEqZero <- areEqual(doubleTy, leftVal, zero)
-                  rightEqZero <- areEqual(doubleTy, rightVal, zero)
-                  result <-
-                    ifThenElse(
-                      addValZero, returnInIf(zeroLit),
-                      Seq(
-                        (leftEqZero, returnInIf(simplifyRec(atts.tail.head, attExprs.tail.head))),
-                        (rightEqZero, returnInIf(simplifyRec(atts.head, attExprs.head)))
-                      ),
-                      for {
-                        lsimp <- simplifyRec(atts.tail.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M0.Add, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap {
+                case List(leftVal, rightVal) =>
+                  for {
+                    addVals <- add(leftVal, rightVal)
+                    addValZero <- areEqual(doubleTy, addVals, zero)
+                    leftEqZero <- areEqual(doubleTy, leftVal, zero)
+                    rightEqZero <- areEqual(doubleTy, rightVal, zero)
+                    result <-
+                      ifThenElse(
+                        addValZero, returnInIf(zeroLit),
+                        Seq(
+                          (leftEqZero, returnInIf(simplifyRec(atts.tail.head, attExprs.tail.head))),
+                          (rightEqZero, returnInIf(simplifyRec(atts.head, attExprs.head)))
+                        ),
+                        for {
+                          lsimp <- simplifyRec(atts.tail.head, attExprs.head)
+                          rsimp <- simplifyRec(atts.head, attExprs.tail.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M0.Add, lsimp, rsimp))
+                        } yield res
+                      )
+                  } yield result
+                case _ => ???  
               }
             case math.M1.Sub =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  lrEq <- areEqual(doubleTy, leftVal, rightVal)
-                  result <-
-                    ifThenElse(
-                      lrEq, returnInIf(zeroLit),
-                      Seq.empty,
-                      for {
-                        lsimp <- simplifyRec(atts.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M1.Sub, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                case List(leftVal, rightVal) =>
+                  for {
+                    lrEq <- areEqual(doubleTy, leftVal, rightVal)
+                    result <-
+                      ifThenElse(
+                        lrEq, returnInIf(zeroLit),
+                        Seq.empty,
+                        for {
+                          lsimp <- simplifyRec(atts.head, attExprs.head)
+                          rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M1.Sub, lsimp, rsimp))
+                        } yield res
+                      )
+                  } yield result
+                case _ => ???  
               }
             case math.M3.Mult =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  leftEqZero <- areEqual(doubleTy, leftVal, zero)
-                  rightEqZero <- areEqual(doubleTy, rightVal, zero)
-                  anyEqZero <- or(Seq(leftEqZero, rightEqZero))
-                  leftEqOne <- areEqual(doubleTy, leftVal, one)
-                  rightEqOne <- areEqual(doubleTy, rightVal, one)
-                  result <-
-                    ifThenElse(
-                      anyEqZero, returnInIf(zeroLit),
-                      Seq(
-                        (leftEqOne, returnInIf(simplifyRec(atts.tail.head, attExprs.tail.head))),
-                        (rightEqOne, returnInIf(simplifyRec(atts.head, attExprs.head)))
-                      ),
-                      for {
-                        lsimp <- simplifyRec(atts.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M3.Mult, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                case List(leftVal, rightVal) =>
+                  for {
+                    leftEqZero <- areEqual(doubleTy, leftVal, zero)
+                    rightEqZero <- areEqual(doubleTy, rightVal, zero)
+                    anyEqZero <- or(Seq(leftEqZero, rightEqZero))
+                    leftEqOne <- areEqual(doubleTy, leftVal, one)
+                    rightEqOne <- areEqual(doubleTy, rightVal, one)
+                    result <-
+                      ifThenElse(
+                        anyEqZero, returnInIf(zeroLit),
+                        Seq(
+                          (leftEqOne, returnInIf(simplifyRec(atts.tail.head, attExprs.tail.head))),
+                          (rightEqOne, returnInIf(simplifyRec(atts.head, attExprs.head)))
+                        ),
+                        for {
+                          lsimp <- simplifyRec(atts.head, attExprs.head)
+                          rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M3.Mult, lsimp, rsimp))
+                        } yield res
+                      )
+                  } yield result
+                case _ => ???  
               }
             case math.M3.Divd =>
               vals.flatMap { case List(leftVal, rightVal) =>
@@ -229,19 +235,21 @@ sealed class M4[P <: AnyParadigm, AIP[P <: AnyParadigm] <: ApproachImplementatio
                 } yield result
               }
             case math.M3.Neg =>
-              vals.flatMap { case List(innerVal) =>
-                for {
-                  innerZero <- areEqual(doubleTy, innerVal, zero)
-                  result <-
-                    ifThenElse(
-                      innerZero, returnInIf(zeroLit),
-                      Seq.empty,
-                      for {
-                        innerSimp <- simplifyRec(atts.head, attExprs.head)
-                        res <- returnInIf(forApproach.instantiate(math.M3.getModel.baseDataType, math.M3.Neg, innerSimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                  case List(innerVal) =>
+                    for {
+                      innerZero <- areEqual(doubleTy, innerVal, zero)
+                      result <-
+                        ifThenElse(
+                          innerZero, returnInIf(zeroLit),
+                          Seq.empty,
+                          for {
+                            innerSimp <- simplifyRec(atts.head, attExprs.head)
+                            res <- returnInIf(forApproach.instantiate(math.M3.getModel.baseDataType, math.M3.Neg, innerSimp))
+                          } yield res
+                        )
+                    } yield result
+                  case _ => ???
               }
             case other => throw new NotImplementedError(other.toString)
           }
@@ -328,7 +336,7 @@ object M4 {
           resultExp <- expGen
           resultStmt <- returnStmt(resultExp)
           _ <- addBlockDefinitions(Seq(resultStmt))
-        } yield None
+        } yield ()
 
     val ite: mkImpl.IfThenElseCommand =
       (cond, ifBlock, ifElseBlocks, elseBlock) =>

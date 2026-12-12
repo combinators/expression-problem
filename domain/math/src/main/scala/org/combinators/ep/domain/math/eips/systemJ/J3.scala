@@ -175,7 +175,7 @@ object J3 {
                     )
                   )
 
-                  res <- forApproach.instantiate(math.M0.getModel.baseDataType, systemJ.J3.Divd, numerator, onRequest.attributes(Attribute.right(model)))
+                  res <- forApproach.instantiate(math.M0.getModel.baseDataType, systemJ.J3.Divd, numerator, onRequest.attributes(Attribute.right(using model)))
                 } yield Some(res)
 
               case systemJ.J3.Neg => genericLogic(forApproach)(onRequest)

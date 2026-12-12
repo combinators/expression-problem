@@ -95,31 +95,33 @@ sealed class M8[P <: AnyParadigm, AIP[P <: AnyParadigm] <: ApproachImplementatio
                       ): Generator[MethodBodyContext, Option[Expression]] = {
           onRequest.tpeCase match {
             case math.M8.Inv =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  minusOne <- forApproach.reify(InstanceRep(TypeRep.Double)(-1.0))
-
-                  rightEqZero <- areEqual(doubleTy, rightVal, zero)
-                  leftEqOne <- areEqual(doubleTy, leftVal, one)
-                  leftRightEq <- areEqual(doubleTy, leftVal, rightVal)
-                  negLeftVal <- mult(minusOne, leftVal)
-                  rightLeftNeqEq <- areEqual(doubleTy, rightVal, negLeftVal)
-
-                  result <-
-                    ifThenElse(
-                      rightEqZero, returnInIf(zeroLit),
-                      Seq(
-                        (leftEqOne, returnInIf(simplifyRec(atts.tail.head, attExprs.tail.head))),
-                        (leftRightEq, returnInIf(oneLit)),
-                        (rightLeftNeqEq, returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M0.Lit, minusOne)))
-                      ),
-                      for {
-                        lsimp <- simplifyRec(atts.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M8.Inv, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                case List(leftVal, rightVal) =>
+                  for {
+                    minusOne <- forApproach.reify(InstanceRep(TypeRep.Double)(-1.0))
+  
+                    rightEqZero <- areEqual(doubleTy, rightVal, zero)
+                    leftEqOne <- areEqual(doubleTy, leftVal, one)
+                    leftRightEq <- areEqual(doubleTy, leftVal, rightVal)
+                    negLeftVal <- mult(minusOne, leftVal)
+                    rightLeftNeqEq <- areEqual(doubleTy, rightVal, negLeftVal)
+  
+                    result <-
+                      ifThenElse(
+                        rightEqZero, returnInIf(zeroLit),
+                        Seq(
+                          (leftEqOne, returnInIf(simplifyRec(atts.tail.head, attExprs.tail.head))),
+                          (leftRightEq, returnInIf(oneLit)),
+                          (rightLeftNeqEq, returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M0.Lit, minusOne)))
+                        ),
+                        for {
+                          lsimp <- simplifyRec(atts.head, attExprs.head)
+                          rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M8.Inv, lsimp, rsimp))
+                        } yield res
+                      )
+                  } yield result
+                case _ => ???  
               }
 
             case other => throw new NotImplementedError(other.toString)
@@ -265,7 +267,7 @@ object M8 {
           resultExp <- expGen
           resultStmt <- returnStmt(resultExp)
           _ <- addBlockDefinitions(Seq(resultStmt))
-        } yield None
+        } yield ()
 
     val ite: mkImpl.IfThenElseCommand =
       (cond, ifBlock, ifElseBlocks, elseBlock) =>

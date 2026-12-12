@@ -161,7 +161,7 @@ object M0 extends Evolution {
   lazy val litValue = Attribute ("value", TypeRep.Double)
 
   lazy val Lit = DataTypeCase("Lit", Seq(litValue))
-  lazy val Add = DataTypeCase.binary("Add")(MathDomain.getModel)
+  lazy val Add = DataTypeCase.binary("Add")(using MathDomain.getModel)
 
   lazy val Eval = Operation("eval", TypeRep.Double)
 }
@@ -169,7 +169,7 @@ object M0 extends Evolution {
 object M1 extends Evolution {
   override implicit def getModel:GenericModel = M0.getModel.evolve("m1", Seq(Sub), Seq.empty)
 
-  lazy val Sub:DataTypeCase = DataTypeCase.binary("Sub")(MathDomain.getModel)
+  lazy val Sub:DataTypeCase = DataTypeCase.binary("Sub")(using MathDomain.getModel)
 }                           
 ```
 

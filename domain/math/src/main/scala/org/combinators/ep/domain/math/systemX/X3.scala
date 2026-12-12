@@ -15,7 +15,7 @@ object X3 extends Evolution {
 
   def StringInst(s: String): InstanceRep = InstanceRep(TypeRep.String)(s)
 
-  lazy val Divd: DataTypeCase = DataTypeCase.binary("Divd")(MathDomain.getModel)
+  lazy val Divd: DataTypeCase = DataTypeCase.binary("Divd")(using MathDomain.getModel)
 
   def DivdInst(left: DataTypeInstance, right: DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Divd, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

@@ -19,7 +19,7 @@ import org.combinators.ep.domain.math.systemK.K2.{Collect, ListDoubleInst, Simpl
 object J7 extends Evolution {
   override implicit def getModel: GenericModel = K2J6.getModel.evolve("j7", Seq(Inv), J2.isOps(Seq(Inv)))
 
-  lazy val Inv: DataTypeCase = DataTypeCase.binary("Inv")(MathDomain.getModel)
+  lazy val Inv: DataTypeCase = DataTypeCase.binary("Inv")(using MathDomain.getModel)
 
   def InvInst(left: DataTypeInstance, right: DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Inv, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

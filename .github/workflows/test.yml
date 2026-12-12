@@ -26,6 +26,7 @@ jobs:
       - name: Run tests
         shell: bash
         run: |
+          sbt -version
           pip install scipy 
           sbt -Dsbt.ci=true --server "builder/runMain org.combinators.ep.builder.java.CICD; builder/runMain org.combinators.ep.builder.scala.CICD"
           cd target/ep-java-cicd

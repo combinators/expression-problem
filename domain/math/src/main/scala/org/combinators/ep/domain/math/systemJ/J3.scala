@@ -13,8 +13,8 @@ import org.combinators.ep.domain.{Evolution, GenericModel}
 object J3 extends Evolution {
   override implicit def getModel: GenericModel = J2.getModel.evolve("j3", Seq(Neg, Divd), Seq(PrettyP) ++ J2.isOps(Seq(Neg, Divd)))
 
-  lazy val Neg: DataTypeCase = DataTypeCase.unary("Neg")(MathDomain.getModel)
-  lazy val Divd: DataTypeCase = DataTypeCase.binary("Divd")(MathDomain.getModel)
+  lazy val Neg: DataTypeCase = DataTypeCase.unary("Neg")(using MathDomain.getModel)
+  lazy val Divd: DataTypeCase = DataTypeCase.binary("Divd")(using MathDomain.getModel)
 
   def StringInst(s: String): InstanceRep = InstanceRep(TypeRep.String)(s)
 

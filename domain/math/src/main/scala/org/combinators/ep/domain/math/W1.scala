@@ -10,7 +10,7 @@ import org.combinators.ep.domain.math.M0.{DoubleInst, Eval, LitInst}
 object W1 extends Evolution {
   override implicit def getModel:GenericModel = M1.getModel.evolve("w1", Seq(Power), Seq.empty)
 
-  lazy val Power:DataTypeCase = DataTypeCase.binary("Power")(MathDomain.getModel)
+  lazy val Power:DataTypeCase = DataTypeCase.binary("Power")(using MathDomain.getModel)
 
   def PowerInst(base:DataTypeInstance, exponent:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Power, Seq(DataTypeInstanceRep(base), DataTypeInstanceRep(exponent)))

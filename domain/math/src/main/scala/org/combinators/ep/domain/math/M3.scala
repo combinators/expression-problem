@@ -10,9 +10,9 @@ import org.combinators.ep.domain.math.M2.{PrettyP, StringInst}
 object M3 extends Evolution {
   override implicit def getModel:GenericModel = M2.getModel.evolve("m3", Seq(Neg, Mult, Divd), Seq.empty)
 
-  lazy val Mult: DataTypeCase = DataTypeCase.binary("Mult")(MathDomain.getModel)
-  lazy val Neg: DataTypeCase = DataTypeCase.unary("Neg")(MathDomain.getModel)
-  lazy val Divd: DataTypeCase = DataTypeCase.binary("Divd")(MathDomain.getModel)
+  lazy val Mult: DataTypeCase = DataTypeCase.binary("Mult")(using MathDomain.getModel)
+  lazy val Neg: DataTypeCase = DataTypeCase.unary("Neg")(using MathDomain.getModel)
+  lazy val Divd: DataTypeCase = DataTypeCase.binary("Divd")(using MathDomain.getModel)
 
   def NegInst(inner:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Neg, Seq(DataTypeInstanceRep(inner)))

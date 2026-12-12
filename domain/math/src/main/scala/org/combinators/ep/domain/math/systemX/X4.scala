@@ -12,7 +12,7 @@ import org.combinators.ep.domain.{Evolution, GenericModel}
 object X4 extends Evolution {
   override implicit def getModel: GenericModel = X2X3.getModel.evolve("x4", Seq(Neg), Seq.empty)
 
-  lazy val Neg: DataTypeCase = DataTypeCase.unary("Neg")(MathDomain.getModel)
+  lazy val Neg: DataTypeCase = DataTypeCase.unary("Neg")(using MathDomain.getModel)
 
   def NegInst(inner: DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Neg, Seq(DataTypeInstanceRep(inner)))

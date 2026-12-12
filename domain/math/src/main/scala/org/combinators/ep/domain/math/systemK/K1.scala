@@ -14,7 +14,7 @@ import org.combinators.ep.domain.{Evolution, GenericModel}
 object K1 extends Evolution {
   override implicit def getModel: GenericModel = J2.getModel.evolve("k1", Seq(Power), J2.isOps(Seq(Power)))
 
-  lazy val Power: DataTypeCase = DataTypeCase.binary("Power")(MathDomain.getModel)
+  lazy val Power: DataTypeCase = DataTypeCase.binary("Power")(using MathDomain.getModel)
 
   def PowerInst(base: DataTypeInstance, exponent: DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Power, Seq(DataTypeInstanceRep(base), DataTypeInstanceRep(exponent)))

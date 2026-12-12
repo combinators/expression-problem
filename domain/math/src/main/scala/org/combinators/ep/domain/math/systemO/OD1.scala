@@ -12,7 +12,7 @@ import org.combinators.ep.domain.math.M2.{PrettyP, StringInst}
 object OD1 extends Evolution {
   override implicit def getModel:GenericModel = M2.getModel.evolve("od1", Seq(Mult), Seq.empty)
 
-  lazy val Mult: DataTypeCase = DataTypeCase.binary("Mult")(MathDomain.getModel)
+  lazy val Mult: DataTypeCase = DataTypeCase.binary("Mult")(using MathDomain.getModel)
 
   def MultInst(left:DataTypeInstance, right:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Mult, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

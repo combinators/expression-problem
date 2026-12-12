@@ -12,7 +12,7 @@ import org.combinators.ep.domain.math.{M2, MathDomain}
 object OD2 extends Evolution {
   override implicit def getModel:GenericModel = M2.getModel.evolve("od2", Seq(Divd), Seq.empty)
 
-  lazy val Divd: DataTypeCase = DataTypeCase.binary("Divd")(MathDomain.getModel)
+  lazy val Divd: DataTypeCase = DataTypeCase.binary("Divd")(using MathDomain.getModel)
 
   def DivdInst(left:DataTypeInstance, right:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Divd, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

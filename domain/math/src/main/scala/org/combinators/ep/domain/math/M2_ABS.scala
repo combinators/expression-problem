@@ -11,7 +11,7 @@ import org.combinators.ep.domain.math.M1.SubInst
 object M2_ABS extends Evolution {
   override implicit def getModel:GenericModel = M2.getModel.evolve("m2_abs", Seq(Abs), Seq.empty)
 
-  lazy val Abs:DataTypeCase = DataTypeCase.unary("Abs")(MathDomain.getModel)
+  lazy val Abs:DataTypeCase = DataTypeCase.unary("Abs")(using MathDomain.getModel)
 
   val m2_abs_s1: DataTypeInstance = SubInst(LitInst(1.0), LitInst(2.0))
   val m2_abs_a1: DataTypeInstance = AbsInst(m2_abs_s1)

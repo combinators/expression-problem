@@ -13,7 +13,7 @@ import org.combinators.ep.domain.math.systemI.I1
 object A1 extends Evolution {
   override implicit def getModel:GenericModel = I1.getModel.evolve("a1", Seq(Times), Seq.empty)
 
-  lazy val Times: DataTypeCase = DataTypeCase.binary("Times")(MathDomain.getModel)
+  lazy val Times: DataTypeCase = DataTypeCase.binary("Times")(using MathDomain.getModel)
 
   def TimesInst(left:DataTypeInstance, right:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Times, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

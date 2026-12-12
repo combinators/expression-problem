@@ -12,7 +12,7 @@ import org.combinators.ep.domain.{Evolution, GenericModel}
 object M8 extends Evolution {
   override implicit def getModel:GenericModel = M7I2.getModel.evolve("m8", Seq(Inv), M6.isOps(Seq(Inv)))
 
-  lazy val Inv: DataTypeCase = DataTypeCase.binary("Inv")(MathDomain.getModel)
+  lazy val Inv: DataTypeCase = DataTypeCase.binary("Inv")(using MathDomain.getModel)
 
   def InvInst(left:DataTypeInstance, right:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Inv, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

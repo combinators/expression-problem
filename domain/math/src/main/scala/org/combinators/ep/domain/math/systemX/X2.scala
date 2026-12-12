@@ -14,7 +14,7 @@ object X2 extends Evolution {
 
   def StringInst(s: String): InstanceRep = InstanceRep(TypeRep.String)(s)
 
-  lazy val Times: DataTypeCase = DataTypeCase.binary("Times")(MathDomain.getModel)
+  lazy val Times: DataTypeCase = DataTypeCase.binary("Times")(using MathDomain.getModel)
 
   def TimesInst(left: DataTypeInstance, right: DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Times, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

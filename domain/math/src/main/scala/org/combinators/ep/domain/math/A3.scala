@@ -23,7 +23,7 @@ m0 <- m1 <- m2 <- i1 <- a1 [Mult]          |
 object A3 extends Evolution {
   override implicit def getModel:GenericModel = A1M3I2.getModel.evolve("a3", Seq(Inv), Seq.empty)
 
-  lazy val Inv: DataTypeCase = DataTypeCase.binary("Inv")(MathDomain.getModel)
+  lazy val Inv: DataTypeCase = DataTypeCase.binary("Inv")(using MathDomain.getModel)
 
   def DivdInst(left:DataTypeInstance, right:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Inv, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

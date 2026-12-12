@@ -36,7 +36,7 @@ object J2 extends Evolution {
   // EQL depends on past IsXXX which you know from ALL PAST evolutions
   lazy val Eql: Operation = Operation("eql", TypeRep.Boolean, Seq(Parameter("other", DomainTpeRep.DataType(J1.getModel.baseDataType)))) // base case from prior evolution
 
-  lazy val Mult: DataTypeCase = DataTypeCase.binary("Mult")(MathDomain.getModel)
+  lazy val Mult: DataTypeCase = DataTypeCase.binary("Mult")(using MathDomain.getModel)
 
   def MultInst(left: DataTypeInstance, right: DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Mult, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

@@ -13,7 +13,7 @@ object V1 extends Evolution {
 
   // M8:model evolution.  INV which is opposite of DIV, or 1/DIV
   // -------------------
-  lazy val Inv: DataTypeCase = DataTypeCase.binary("Inv")(MathDomain.getModel)
+  lazy val Inv: DataTypeCase = DataTypeCase.binary("Inv")(using MathDomain.getModel)
 
   def InvInst(left:DataTypeInstance, right:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Inv, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

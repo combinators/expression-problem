@@ -11,7 +11,7 @@ import org.combinators.ep.domain.{Evolution, GenericModel}
 object Q1 extends Evolution {
   override implicit def getModel:GenericModel = M3W1.getModel.evolve("q1", Seq(Sqrt), Seq(Operation.asTree, Identifier))
 
-  lazy val Sqrt: DataTypeCase = DataTypeCase.unary("Sqrt")(MathDomain.getModel)
+  lazy val Sqrt: DataTypeCase = DataTypeCase.unary("Sqrt")(using MathDomain.getModel)
 
   lazy val Identifier: Operation = Operation("id", TypeRep.Int)
 

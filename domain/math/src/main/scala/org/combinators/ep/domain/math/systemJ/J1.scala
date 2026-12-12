@@ -17,7 +17,7 @@ object J1 extends Evolution {
 
   // m1:model evolution.
   // -------------------
-  lazy val Sub: DataTypeCase = DataTypeCase.binary("Sub")(MathDomain.getModel)
+  lazy val Sub: DataTypeCase = DataTypeCase.binary("Sub")(using MathDomain.getModel)
 
   def SubInst(left: DataTypeInstance, right: DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Sub, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

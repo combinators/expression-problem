@@ -10,7 +10,7 @@ import org.combinators.ep.domain.math.M0.{Eval, LitInst}
 object M1 extends Evolution {
   override implicit def getModel:GenericModel = M0.getModel.evolve("m1", Seq(Sub), Seq.empty)
 
-  lazy val Sub:DataTypeCase = DataTypeCase.binary("Sub")(MathDomain.getModel)
+  lazy val Sub:DataTypeCase = DataTypeCase.binary("Sub")(using MathDomain.getModel)
 
   def SubInst(left:DataTypeInstance, right:DataTypeInstance): DataTypeInstance =
     DataTypeInstance(Sub, Seq(DataTypeInstanceRep(left), DataTypeInstanceRep(right)))

@@ -14,7 +14,7 @@ object M0 extends Evolution {
   lazy val litValue: Attribute = Attribute("value", TypeRep.Double)
 
   lazy val Lit: DataTypeCase = DataTypeCase("Lit", Seq(litValue))
-  lazy val Add: DataTypeCase = DataTypeCase.binary("Add")(MathDomain.getModel)
+  lazy val Add: DataTypeCase = DataTypeCase.binary("Add")(using MathDomain.getModel)
 
   lazy val Eval: Operation = Operation("eval", TypeRep.Double)
 

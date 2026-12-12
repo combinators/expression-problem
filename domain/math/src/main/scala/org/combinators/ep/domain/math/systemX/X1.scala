@@ -16,7 +16,7 @@ object X1 extends Evolution {
 
   lazy val base: DomainTpeRep.DataType = DomainTpeRep.DataType(M0.getModel.baseDataType)
 
-  lazy val Sub: DataTypeCase = DataTypeCase.binary("Sub")(MathDomain.getModel)
+  lazy val Sub: DataTypeCase = DataTypeCase.binary("Sub")(using MathDomain.getModel)
   lazy val PrettyP: Operation = Operation("prettyp", TypeRep.String)
   lazy val MultBy: Operation = Operation("multBy", base, Seq(Parameter("other", base)))
 

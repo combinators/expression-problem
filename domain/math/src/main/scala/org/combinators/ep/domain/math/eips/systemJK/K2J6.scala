@@ -127,84 +127,93 @@ sealed class K2J6[P <: AnyParadigm, AIP[P <: AnyParadigm] <: ApproachImplementat
           import ffiBoolean.booleanCapabilities._
           onRequest.tpeCase match {
             case math.systemJ.J3.Divd =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  minusOne <- forApproach.reify(InstanceRep(TypeRep.Double)(-1.0))
-                  leftEqZero <- areEqual(doubleTy, leftVal, zero)
-                  rightEqOne <- areEqual(doubleTy, rightVal, one)
-                  leftRightEq <- areEqual(doubleTy, leftVal, rightVal)
-                  negRightVal <- mult(minusOne, rightVal)
-                  leftRightNeqEq <- areEqual(doubleTy, leftVal, negRightVal)
-                  result <-
-                    ifThenElse(
-                      leftEqZero, returnInIf(zeroLit),
-                      Seq(
-                        (rightEqOne, returnInIf(simplifyRec(atts.head, attExprs.head))),
-                        (leftRightEq, returnInIf(oneLit)),
-                        (leftRightNeqEq, returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M0.Lit, minusOne)))
-                      ),
-                      for {
-                        lsimp <- simplifyRec(atts.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemJ.J3.Divd, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                case List(leftVal, rightVal) =>
+                  for {
+                    minusOne <- forApproach.reify(InstanceRep(TypeRep.Double)(-1.0))
+                    leftEqZero <- areEqual(doubleTy, leftVal, zero)
+                    rightEqOne <- areEqual(doubleTy, rightVal, one)
+                    leftRightEq <- areEqual(doubleTy, leftVal, rightVal)
+                    negRightVal <- mult(minusOne, rightVal)
+                    leftRightNeqEq <- areEqual(doubleTy, leftVal, negRightVal)
+                    result <-
+                      ifThenElse(
+                        leftEqZero, returnInIf(zeroLit),
+                        Seq(
+                          (rightEqOne, returnInIf(simplifyRec(atts.head, attExprs.head))),
+                          (leftRightEq, returnInIf(oneLit)),
+                          (leftRightNeqEq, returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M0.Lit, minusOne)))
+                        ),
+                        for {
+                          lsimp <- simplifyRec(atts.head, attExprs.head)
+                          rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemJ.J3.Divd, lsimp, rsimp))
+                        } yield res
+                      )
+                  } yield result
+                  
+                case _ => ???  
               }
             case math.systemJ.J3.Neg =>
-              vals.flatMap { case List(innerVal) =>
-                for {
-                  innerZero <- areEqual(doubleTy, innerVal, zero)
-                  result <-
-                    ifThenElse(
-                      innerZero, returnInIf(zeroLit),
-                      Seq.empty,
-                      for {
-                        innerSimp <- simplifyRec(atts.head, attExprs.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemJ.J3.Neg, innerSimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                case List(innerVal) =>
+                  for {
+                    innerZero <- areEqual(doubleTy, innerVal, zero)
+                    result <-
+                      ifThenElse(
+                        innerZero, returnInIf(zeroLit),
+                        Seq.empty,
+                        for {
+                          innerSimp <- simplifyRec(atts.head, attExprs.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemJ.J3.Neg, innerSimp))
+                        } yield res
+                      )
+                  } yield result
+                case _ => ???  
               }
 
             case math.systemJ.J1.Sub =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  lrEq <- areEqual(doubleTy, leftVal, rightVal)
-                  result <-
-                    ifThenElse(
-                      lrEq, returnInIf(zeroLit),
-                      Seq.empty,
-                      for {
-                        lsimp <- simplifyRec(atts.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemJ.J1.Sub, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                case List(leftVal, rightVal) =>
+                  for {
+                    lrEq <- areEqual(doubleTy, leftVal, rightVal)
+                    result <-
+                      ifThenElse(
+                        lrEq, returnInIf(zeroLit),
+                        Seq.empty,
+                        for {
+                          lsimp <- simplifyRec(atts.head, attExprs.head)
+                          rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemJ.J1.Sub, lsimp, rsimp))
+                        } yield res
+                      )
+                  } yield result
+                case _ => ???  
               }
             case math.systemJ.J2.Mult =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  leftEqZero <- areEqual(doubleTy, leftVal, zero)
-                  rightEqZero <- areEqual(doubleTy, rightVal, zero)
-                  anyEqZero <- or(Seq(leftEqZero, rightEqZero))
-                  leftEqOne <- areEqual(doubleTy, leftVal, one)
-                  rightEqOne <- areEqual(doubleTy, rightVal, one)
-                  result <-
-                    ifThenElse(
-                      anyEqZero, returnInIf(zeroLit),
-                      Seq(
-                        (leftEqOne, returnInIf(simplifyRec(atts.tail.head, attExprs.tail.head))),
-                        (rightEqOne, returnInIf(simplifyRec(atts.head, attExprs.head)))
-                      ),
-                      for {
-                        lsimp <- simplifyRec(atts.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemJ.J2.Mult, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap { 
+                case List(leftVal, rightVal) =>
+                  for {
+                    leftEqZero <- areEqual(doubleTy, leftVal, zero)
+                    rightEqZero <- areEqual(doubleTy, rightVal, zero)
+                    anyEqZero <- or(Seq(leftEqZero, rightEqZero))
+                    leftEqOne <- areEqual(doubleTy, leftVal, one)
+                    rightEqOne <- areEqual(doubleTy, rightVal, one)
+                    result <-
+                      ifThenElse(
+                        anyEqZero, returnInIf(zeroLit),
+                        Seq(
+                          (leftEqOne, returnInIf(simplifyRec(atts.tail.head, attExprs.tail.head))),
+                          (rightEqOne, returnInIf(simplifyRec(atts.head, attExprs.head)))
+                        ),
+                        for {
+                          lsimp <- simplifyRec(atts.head, attExprs.head)
+                          rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.systemJ.J2.Mult, lsimp, rsimp))
+                        } yield res
+                      )
+                  } yield result
+                case _ => ???  
               }
 
             case other => throw new NotImplementedError(other.toString)

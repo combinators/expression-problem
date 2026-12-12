@@ -164,10 +164,10 @@ sealed class M4[P <: AnyParadigm, AIP[P <: AnyParadigm] <: ApproachImplementatio
                         } yield res
                       )
                   } yield result
-                case _ => ???  
+                case _ => ???
               }
             case math.M1.Sub =>
-              vals.flatMap { 
+              vals.flatMap {
                 case List(leftVal, rightVal) =>
                   for {
                     lrEq <- areEqual(doubleTy, leftVal, rightVal)
@@ -182,10 +182,10 @@ sealed class M4[P <: AnyParadigm, AIP[P <: AnyParadigm] <: ApproachImplementatio
                         } yield res
                       )
                   } yield result
-                case _ => ???  
+                case _ => ???
               }
             case math.M3.Mult =>
-              vals.flatMap { 
+              vals.flatMap {
                 case List(leftVal, rightVal) =>
                   for {
                     leftEqZero <- areEqual(doubleTy, leftVal, zero)
@@ -207,35 +207,37 @@ sealed class M4[P <: AnyParadigm, AIP[P <: AnyParadigm] <: ApproachImplementatio
                         } yield res
                       )
                   } yield result
-                case _ => ???  
+                case _ => ???
               }
             case math.M3.Divd =>
-              vals.flatMap { case List(leftVal, rightVal) =>
-                for {
-                  minusOne <- forApproach.reify(InstanceRep(TypeRep.Double)(-1.0))
-                  leftEqZero <- areEqual(doubleTy, leftVal, zero)
-                  rightEqOne <- areEqual(doubleTy, rightVal, one)
-                  leftRightEq <- areEqual(doubleTy, leftVal, rightVal)
-                  negRightVal <- mult(minusOne, rightVal)
-                  leftRightNeqEq <- areEqual(doubleTy, leftVal, negRightVal)
-                  result <-
-                    ifThenElse(
-                      leftEqZero, returnInIf(zeroLit),
-                      Seq(
-                        (rightEqOne, returnInIf(simplifyRec(atts.head, attExprs.head))),
-                        (leftRightEq, returnInIf(oneLit)),
-                        (leftRightNeqEq, returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M0.Lit, minusOne)))
-                      ),
-                      for {
-                        lsimp <- simplifyRec(atts.head, attExprs.head)
-                        rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
-                        res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M3.Divd, lsimp, rsimp))
-                      } yield res
-                    )
-                } yield result
+              vals.flatMap {
+                case List(leftVal, rightVal) =>
+                  for {
+                    minusOne <- forApproach.reify(InstanceRep(TypeRep.Double)(-1.0))
+                    leftEqZero <- areEqual(doubleTy, leftVal, zero)
+                    rightEqOne <- areEqual(doubleTy, rightVal, one)
+                    leftRightEq <- areEqual(doubleTy, leftVal, rightVal)
+                    negRightVal <- mult(minusOne, rightVal)
+                    leftRightNeqEq <- areEqual(doubleTy, leftVal, negRightVal)
+                    result <-
+                      ifThenElse(
+                        leftEqZero, returnInIf(zeroLit),
+                        Seq(
+                          (rightEqOne, returnInIf(simplifyRec(atts.head, attExprs.head))),
+                          (leftRightEq, returnInIf(oneLit)),
+                          (leftRightNeqEq, returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M0.Lit, minusOne)))
+                        ),
+                        for {
+                          lsimp <- simplifyRec(atts.head, attExprs.head)
+                          rsimp <- simplifyRec(atts.tail.head, attExprs.tail.head)
+                          res <- returnInIf(forApproach.instantiate(math.M0.getModel.baseDataType, math.M3.Divd, lsimp, rsimp))
+                        } yield res
+                      )
+                  } yield result
+                case _ => ???
               }
             case math.M3.Neg =>
-              vals.flatMap { 
+              vals.flatMap {
                   case List(innerVal) =>
                     for {
                       innerZero <- areEqual(doubleTy, innerVal, zero)

@@ -65,6 +65,8 @@ object M9funct {
 
                 result <- ifThenElse(cond = ifExpr, ifBlock = add(one, right), elseIfs = Seq.empty, elseBlock = add(one, left))
               } yield Some(result)
+              
+            case _ => ???  
           }
         } else {
           m8Provider.genericLogic(forApproach)(onRequest)

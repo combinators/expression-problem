@@ -10,6 +10,7 @@ jobs:
         java: [ '25' ]
         python-version: [ '3.x' ]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60 # Give at least one hour. Is this the reason?
     steps:
       - uses: actions/checkout@v7
       - name: Setup JDK

@@ -32,6 +32,6 @@ jobs:
           python ../../scripts/compile.py
           python ../../scripts/process.py
           cd ../..
-          cd target/ep=scala-cicd
+          cd target/ep-scala-cicd
           python ../../scripts/compile.py
           python ../../scripts/process.py

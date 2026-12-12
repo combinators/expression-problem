@@ -585,7 +585,7 @@ object CICD extends Subselection {
   def target(args: List[String]): String = "ep-java-cicd"
 
   // latest in all system families
-  val evolutions = Seq("M0", "M1")
+  val evolutions = Seq("M0")
 }
 
 object QuickValidation extends Subselection {
